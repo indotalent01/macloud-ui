@@ -1,0 +1,10 @@
+{
+  "name": "macloud-ui",
+  "version": "1.0.0",
+  "description": "Clean, dense, light admin panels, dashboards, lists, forms and dialogs. MaCloud's own UI method as a skill. Unofficial.",
+  "author": { "name": "MaCloud", "url": "https://macloudgo.com" },
+  "homepage": "https://macloudgo.com/ui",
+  "repository": "https://github.com/indotalent01/macloud-ui",
+  "license": "MIT",
+  "keywords": ["ui", "design", "admin", "dashboard", "table", "form", "skill"]
+}

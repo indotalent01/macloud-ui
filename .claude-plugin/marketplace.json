@@ -1,0 +1,8 @@
+{
+  "name": "macloud-ui",
+  "description": "MaCloud's UI design skill. Unofficial, not affiliated with Anthropic.",
+  "owner": { "name": "MaCloud", "url": "https://macloudgo.com" },
+  "plugins": [
+    { "name": "macloud-ui", "source": "./", "description": "Clean, dense, light admin panels, dashboards, lists, forms and dialogs." }
+  ]
+}

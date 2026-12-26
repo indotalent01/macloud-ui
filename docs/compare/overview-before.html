@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>经营概览 · 云账台</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #77756f;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,.10);
+    --series: #2a78d6; --good: #006300; --critical: #d03b3b; --warning: #fab219;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #fff; --ink2: #c3c2b7; --muted: #98968f;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10);
+      --series: #3987e5; --good: #0ca30c;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--page); color: var(--ink); font: 14px/1.5 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; display: flex; min-height: 100vh; }
+
+  nav { width: 208px; flex: none; background: var(--surface); border-right: 1px solid var(--border); padding: 20px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .brand { font-size: 17px; font-weight: 700; padding: 0 10px 18px; }
+  nav a { color: var(--ink2); text-decoration: none; padding: 8px 10px; border-radius: 8px; white-space: nowrap; }
+  nav a:hover { background: var(--grid); }
+  nav a[aria-current] { background: var(--grid); color: var(--ink); font-weight: 600; }
+
+  main { flex: 1; min-width: 0; padding: 28px 32px; max-width: 1240px; }
+  h1 { font-size: 22px; }
+  .sub { color: var(--muted); margin-top: 2px; }
+  h2 { font-size: 15px; margin-bottom: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; min-width: 0; }
+
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0 16px; }
+  .label { color: var(--ink2); }
+  .value { font-size: 34px; font-weight: 650; line-height: 1.25; margin: 4px 0; }
+  .delta { color: var(--muted); font-size: 13px; }
+  .delta b { color: var(--good); font-weight: 600; }
+  .delta b.bad { color: var(--critical); }
+
+  .row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 16px; margin-bottom: 16px; }
+
+  #chart { position: relative; outline-offset: 4px; }
+  #chart svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+  #chart text { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  #tip { position: absolute; top: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; box-shadow: 0 4px 14px rgba(0,0,0,.14); white-space: nowrap; display: none; }
+  #tip b { display: block; font-size: 16px; }
+  #tip span { color: var(--muted); font-size: 12px; }
+  details { margin-top: 10px; color: var(--ink2); }
+  summary { cursor: pointer; font-size: 13px; }
+  .scroll { max-height: 220px; overflow: auto; margin-top: 8px; }
+
+  ul { list-style: none; }
+  li { padding: 12px 0; border-top: 1px solid var(--grid); }
+  li:first-child { border-top: 0; padding-top: 0; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 600; margin-right: 6px; }
+  .tag i { font-style: normal; margin-right: 3px; }
+  .urgent i { color: var(--critical); }
+  .soon i { color: var(--warning); }
+  li p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 10px 8px; border-top: 1px solid var(--grid); white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; border-top: 0; padding-top: 0; }
+  .num { text-align: right; }
+  .fail { color: var(--critical); font-weight: 600; }
+
+  @media (max-width: 960px) { .row { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 700px) {
+    body { display: block; }
+    nav { width: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 8px; }
+    .brand { display: none; }
+    main { padding: 18px 14px; }
+    .kpis { grid-template-columns: 1fr; gap: 10px; }
+  }
+</style>
+</head>
+<body>
+
+<nav aria-label="主菜单">
+  <div class="brand">云账台</div>
+  <a href="#" aria-current="page">概览</a>
+  <a href="#">客户</a>
+  <a href="#">订阅与套餐</a>
+  <a href="#">账单与收款</a>
+  <a href="#">工单</a>
+  <a href="#">数据报表</a>
+  <a href="#">设置</a>
+</nav>
+
+<main>
+  <h1>早上好，这是今天的经营情况</h1>
+  <div class="sub">2026 年 12 月 26 日 周六 · 数据截至昨天 24:00 · 演示用假数据</div>
+
+  <section class="kpis">
+    <div class="card">
+      <div class="label">本月收入（12/1 – 12/25）</div>
+      <div class="value" id="mrr">—</div>
+      <div class="delta" id="mrrDelta"></div>
+    </div>
+    <div class="card">
+      <div class="label">付费客户数</div>
+      <div class="value">428</div>
+      <div class="delta"><b>↑ 16</b> 近 30 天（新增 25，流失 9）</div>
+    </div>
+    <div class="card">
+      <div class="label">客户流失率（近 30 天）</div>
+      <div class="value">2.2%</div>
+      <div class="delta"><b>↓ 0.6 个百分点</b> 比前 30 天（越低越好）</div>
+    </div>
+  </section>
+
+  <section class="row">
+    <div class="card">
+      <h2>近 30 天每日收入</h2>
+      <div id="chart" tabindex="0" aria-label="近 30 天每日收入折线图，左右方向键查看每天数值">
+        <div id="tip"></div>
+      </div>
+      <details>
+        <summary>查看数据表</summary>
+        <div class="scroll"><table><thead><tr><th>日期</th><th class="num">收入</th></tr></thead><tbody id="daily"></tbody></table></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>需要处理的事（4）</h2>
+      <ul>
+        <li><span class="tag urgent"><i>●</i>紧急</span>3 笔扣款失败，共 ¥7,940
+          <p>最大一笔：青禾教育 ¥4,980，信用卡已过期</p></li>
+        <li><span class="tag urgent"><i>●</i>紧急</span>大客户工单超过 24 小时未回复
+          <p>远帆物流 · “导出报表一直报错”</p></li>
+        <li><span class="tag soon"><i>▲</i>本周</span>5 家年付客户 7 天内到期
+          <p>合计 ¥68,400，其中 2 家还没人跟进</p></li>
+        <li><span class="tag soon"><i>▲</i>本周</span>2 张发票待开具
+          <p>客户申请已超过 3 天</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>最近付款</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>客户</th><th>套餐</th><th>时间</th><th>状态</th><th class="num">金额</th></tr></thead>
+        <tbody>
+          <tr><td>明道设计</td><td>团队版 · 年付</td><td>12/25 21:14</td><td>✓ 成功</td><td class="num">¥5,880</td></tr>
+          <tr><td>青禾教育</td><td>专业版 · 年付</td><td>12/25 18:02</td><td class="fail">✕ 失败</td><td class="num">¥4,980</td></tr>
+          <tr><td>海盐咖啡</td><td>基础版 · 月付</td><td>12/25 15:37</td><td>✓ 成功</td><td class="num">¥199</td></tr>
+          <tr><td>北辰科技</td><td>企业版 · 月付</td><td>12/25 11:20</td><td>✓ 成功</td><td class="num">¥2,999</td></tr>
+          <tr><td>木星传媒</td><td>团队版 · 月付</td><td>12/25 09:05</td><td>✓ 成功</td><td class="num">¥599</td></tr>
+          <tr><td>橙果电商</td><td>专业版 · 月付</td><td>12/24 22:48</td><td>✓ 成功</td><td class="num">¥399</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+// 假数据：2026-11-26 至 12-25 的每日收入（元）
+const values = [
+  8420, 9150, 5230, 4870, 9860,
+  11240, 9630, 8970, 10420, 5610, 5080, 10350, 9240, 9910, 10780, 11360,
+  6020, 5540, 10870, 9720, 10240, 11580, 12130, 6480, 5890, 11040, 10460, 11920, 12350, 10860
+];
+const LAST_MONTH_SAME_PERIOD = 211300; // 假数据：11/1 – 11/25 收入
+
+const start = new Date(2026, 10, 26);
+const data = values.map((v, i) => {
+  const d = new Date(start); d.setDate(d.getDate() + i);
+  return { d, v, label: `${d.getMonth() + 1}/${d.getDate()}`, week: "周" + "日一二三四五六"[d.getDay()] };
+});
+const yuan = v => "¥" + v.toLocaleString("zh-CN");
+
+const month = data.filter(p => p.d.getMonth() === 11).reduce((s, p) => s + p.v, 0);
+const pct = (month / LAST_MONTH_SAME_PERIOD - 1) * 100;
+document.getElementById("mrr").textContent = yuan(month);
+document.getElementById("mrrDelta").innerHTML =
+  `<b class="${pct < 0 ? "bad" : ""}">${pct < 0 ? "↓" : "↑"} ${Math.abs(pct).toFixed(1)}%</b> 比上月同期`;
+
+document.getElementById("daily").innerHTML = [...data].reverse()
+  .map(p => `<tr><td>${p.label} ${p.week}</td><td class="num">${yuan(p.v)}</td></tr>`).join("");
+
+const chart = document.getElementById("chart");
+const tip = document.getElementById("tip");
+const H = 260, L = 42, R = 12, T = 10, B = 26;
+const max = Math.ceil(Math.max(...values) / 5000) * 5000;
+let W, active = null;
+const x = i => L + i * (W - L - R) / (data.length - 1);
+const y = v => T + (1 - v / max) * (H - T - B);
+
+function draw() {
+  W = chart.clientWidth;
+  let s = "";
+  for (let v = 0; v <= max; v += 5000) {
+    s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${v ? "grid" : "axis"})"/>
+          <text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v ? v / 1000 + "k" : 0}</text>`;
+  }
+  const step = W < 500 ? 14 : 7;
+  for (let i = data.length - 1; i >= 0; i -= step) {
+    s += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === data.length - 1 ? "end" : "middle"}">${data[i].label}</text>`;
+  }
+  const line = data.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p.v)}`).join("");
+  s += `<path d="${line}L${x(data.length - 1)},${y(0)}L${x(0)},${y(0)}Z" fill="var(--series)" opacity=".1"/>
+        <path d="${line}" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <line id="cross" y1="${T}" y2="${y(0)}" stroke="var(--axis)" visibility="hidden"/>
+        <circle id="dot" r="4.5" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/>`;
+  chart.querySelector("svg")?.remove();
+  chart.insertAdjacentHTML("afterbegin", `<svg height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${s}</svg>`);
+  show(active);
+}
+
+// i 为 null 时：圆点停在最后一天，不显示提示框
+function show(i) {
+  active = i;
+  const k = i ?? data.length - 1, p = data[k];
+  const dot = chart.querySelector("#dot"), cross = chart.querySelector("#cross");
+  dot.setAttribute("cx", x(k)); dot.setAttribute("cy", y(p.v));
+  cross.setAttribute("x1", x(k)); cross.setAttribute("x2", x(k));
+  cross.setAttribute("visibility", i === null ? "hidden" : "visible");
+  tip.style.display = i === null ? "none" : "block";
+  if (i === null) return;
+  tip.innerHTML = `<b>${yuan(p.v)}</b><span>${p.label} ${p.week}</span>`;
+  const left = x(k) + 12;
+  tip.style.left = (left + tip.offsetWidth > W ? x(k) - 12 - tip.offsetWidth : left) + "px";
+}
+
+chart.addEventListener("pointermove", e => {
+  const px = e.clientX - chart.getBoundingClientRect().left;
+  const i = Math.round((px - L) / (W - L - R) * (data.length - 1));
+  show(Math.max(0, Math.min(data.length - 1, i)));
+});
+chart.addEventListener("pointerleave", () => show(null));
+chart.addEventListener("blur", () => show(null));
+chart.addEventListener("keydown", e => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  e.preventDefault();
+  const i = (active ?? data.length - 1) + (e.key === "ArrowLeft" ? -1 : 1);
+  show(Math.max(0, Math.min(data.length - 1, i)));
+});
+
+new ResizeObserver(draw).observe(chart);
+</script>
+</body>
+</html>

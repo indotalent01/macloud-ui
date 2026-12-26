@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Overview · macloud-ui example</title>
+<style>
+/* macloud-ui kit.css · MIT · made by MaCloud. Light, dense, desktop-first. Change the tokens, not the rules below them. */
+:root {
+  --bg: #F1F1F3; --panel: #FFF; --ink: #141416; --ink-2: #48484D; --ink-3: #65656B;
+  --line: #E2E2E6; --line-2: #EFEFF2; --field: #D6D6DB; --fill: #EBEBEE; --hover: #F6F6F8;
+  --mark: #2563EB;                 /* the only accent: "you are here" and "this is now". Swap in the brand color here */
+  --ok: #15803D; --warn: #A84A08; --warn-bg: #FEF4E6; --bad: #B91C1C; --bad-bg: #FDEEEE;
+  --r-s: 6px; --r: 8px; --r-l: 12px; --r-xl: 16px;
+  --rest: 0 1px 2px rgba(0,0,0,.04), 0 4px 12px -6px rgba(0,0,0,.07);
+  --lift: 0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.07);
+  --pop: 0 0 0 1px rgba(0,0,0,.07), 0 10px 28px -8px rgba(0,0,0,.2);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --font: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 13px/20px var(--font); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, dl, dd, ul { margin: 0; padding: 0; } ul { list-style: none; } h1, h2, h3, b, strong, th { font-weight: 500; }
+button, input, select, textarea { font: inherit; color: inherit; font-variant-numeric: inherit; } a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+.mu-i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Shell: the page never scrolls sideways; main scrolls, the sidebar stays */
+.mu-app { display: grid; grid-template-columns: 224px minmax(0, 1fr); height: 100vh; }
+.mu-side { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 14px 10px 12px 12px; }
+.mu-side::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 9px; pointer-events: none; /* the scale */
+  background: repeating-linear-gradient(#BDBDC3 0 1px, transparent 1px 40px) right / 9px 100% no-repeat, repeating-linear-gradient(#D8D8DC 0 1px, transparent 1px 8px) right / 5px 100% no-repeat;
+  mask-image: linear-gradient(transparent, #000 56px calc(100% - 56px), transparent); }
+.mu-brand { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 8px; margin-bottom: 12px; font-size: 14px; font-weight: 500; }
+.mu-nav { position: relative; flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 1px; margin-right: -10px; padding-right: 20px; }
+.mu-nav h3 { padding: 14px 10px 4px; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ink-3); }
+.mu-nav a { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; min-height: 32px; padding: 0 10px; border-radius: var(--r); color: var(--ink-2); }
+.mu-nav a:hover { color: var(--ink); background: rgba(0,0,0,.04); } .mu-nav a[aria-current] { color: var(--ink); font-weight: 500; }
+.mu-nav a > small { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+.mu-nav:not(.on) a[aria-current] { background: var(--panel); box-shadow: var(--lift); }
+.mu-who { display: flex; align-items: center; gap: 9px; padding: 10px 8px 0; color: var(--ink-2); }
+.mu-face { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #FFF; font-size: 12px; }
+.mu-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; overflow: hidden auto; padding: 16px 24px 20px 20px; }
+.mu-head { display: flex; align-items: center; gap: 12px; min-height: 32px; } .mu-head h1 { font-size: 18px; line-height: 26px; } .mu-head > .end { margin-left: auto; }
+.mu-row { display: flex; align-items: center; gap: 8px; } .end { margin-left: auto; }
+
+/* The selected block slides from the old choice to the new one (kit.js puts .mu-thumb in) */
+.mu-thumb { position: absolute; z-index: 0; border-radius: var(--r); background: var(--panel); box-shadow: var(--lift); transform-origin: 0 0; pointer-events: none; }
+.mu-nav .mu-thumb::after { content: ""; position: absolute; right: -20px; top: calc(50% - 1px); width: 18px; height: 2px; border-radius: 1px; background: var(--mark); }
+.mu-seg { position: relative; display: inline-flex; gap: 2px; }
+.mu-seg button { position: relative; z-index: 1; height: 30px; padding: 0 10px; border: 0; border-radius: var(--r); background: none; color: var(--ink-3); cursor: pointer; white-space: nowrap; }
+.mu-seg button:hover { color: var(--ink); } .mu-seg button[aria-pressed="true"] { color: var(--ink); font-weight: 500; } .mu-seg small { margin-left: 5px; font-size: 12px; font-weight: 400; color: var(--ink-3); }
+.mu-seg:not(.on) button[aria-pressed="true"], .mu-panel .mu-thumb, dialog .mu-thumb { background: var(--fill); box-shadow: none; }
+
+/* Buttons: one solid black per screen */
+.mu-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink); cursor: pointer; white-space: nowrap; transition: background .12s, border-color .12s, transform .14s var(--ease); }
+.mu-btn:hover { background: var(--hover); border-color: var(--field); } .mu-btn:active { transform: scale(.97); }
+.mu-btn.main { background: var(--ink); border-color: var(--ink); color: #FFF; } .mu-btn.main:hover { background: #000; }
+.mu-btn.bad { background: var(--bad); border-color: var(--bad); color: #FFF; } .mu-btn.bad:hover { background: #991B1B; }
+.mu-btn.bare { border-color: transparent; background: none; color: var(--ink-2); } .mu-btn.bare:hover { background: var(--fill); color: var(--ink); }
+.mu-btn.sm { height: 28px; padding: 0 9px; } .mu-btn.ico { width: 32px; padding: 0; } .mu-btn.sm.ico { width: 28px; } .mu-btn:disabled { opacity: .5; pointer-events: none; }
+.mu-btn.done > * { visibility: hidden; } .mu-btn.done { position: relative; }
+.mu-btn.done::after { content: ""; position: absolute; width: 11px; height: 6px; margin-top: -3px; border: solid currentColor; border-width: 0 0 2px 2px; rotate: -45deg; animation: mu-pop .22s cubic-bezier(.3, 1.6, .5, 1); }
+
+/* Panels and numbers */
+.mu-panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--panel); box-shadow: var(--rest); }
+.mu-cap { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px 0 16px; } .mu-cap h2 { font-size: 14px; }
+.mu-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.mu-stat { padding: 12px 16px 14px; } .mu-stat span { color: var(--ink-3); } .mu-stat b { display: block; font-size: 24px; line-height: 32px; letter-spacing: -.02em; } .mu-stat b.xl { font-size: 40px; line-height: 48px; letter-spacing: -.03em; }
+.mu-stat em { font-style: normal; font-size: 12px; color: var(--ink-3); }
+.mu-list > li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 14px 6px 16px; } .mu-list > li + li { border-top: 1px solid var(--line-2); }
+.mu-two { min-width: 0; } .mu-two > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-two small, .mu-sub { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+
+/* State: a dot when fine, a tint only when somebody has to act */
+.mu-tag { display: inline-flex; align-items: center; vertical-align: middle; gap: 6px; height: 22px; white-space: nowrap; color: var(--ink-2); } .mu-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #A3A3AA; }
+.mu-tag.ok::before { background: var(--ok); } .mu-tag.warn, .mu-tag.bad { padding: 0 8px; border-radius: var(--r-s); background: var(--warn-bg); color: var(--warn); } .mu-tag.warn::before { background: var(--warn); } .mu-tag.bad { background: var(--bad-bg); color: var(--bad); } .mu-tag.bad::before { background: var(--bad); }
+
+/* List page: filters, head and pager stay put, only the rows scroll */
+.mu-fill { flex: 1; display: flex; flex-direction: column; min-height: 320px; overflow: hidden; }
+.mu-bar { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line-2); }
+.mu-find { display: flex; align-items: center; gap: 8px; width: 240px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink-3); } .mu-find:focus-within { border-color: var(--mark); box-shadow: inset 0 0 0 1px var(--mark); }
+.mu-find input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); } .mu-find input::-webkit-search-cancel-button { filter: grayscale(1); }
+.mu-scroll { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--field) transparent; }
+.mu-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.mu-table th { position: sticky; top: 0; z-index: 2; height: 34px; padding: 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); text-align: left; font-size: 12px; font-weight: 400; color: var(--ink-3); white-space: nowrap; }
+.mu-table td { height: 42px; padding: 4px 10px; border-bottom: 1px solid var(--line-2); color: var(--ink-2); } .mu-table tr:last-child td { border-bottom: 0; }
+.mu-table :is(th, td):first-child { padding-left: 16px; } .mu-table :is(th, td):last-child { padding-right: 12px; } .mu-table .n { text-align: right; }
+.mu-table td.key { color: var(--ink); font-weight: 500; } .mu-table tbody tr:hover td { background: var(--hover); }
+.mu-acts { display: flex; justify-content: flex-end; gap: 2px; } .mu-foot { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 16px; border-top: 1px solid var(--line); color: var(--ink-3); }
+
+/* Forms */
+.mu-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; } .mu-form .wide { grid-column: 1 / -1; }
+.mu-field { display: grid; gap: 6px; align-content: start; } .mu-field > span { color: var(--ink-2); } .mu-field > em { font-style: normal; font-size: 12px; line-height: 16px; color: var(--bad); }
+.mu-in { width: 100%; height: 36px; padding: 0 11px; border: 1px solid var(--field); border-radius: var(--r); background: var(--panel); transition: border-color .12s; } textarea.mu-in { height: auto; padding: 8px 11px; resize: vertical; }
+.mu-in:hover { border-color: #B0B0B7; } .mu-in:focus { outline: 0; border-color: var(--mark); box-shadow: inset 0 0 0 1px var(--mark); } .mu-in[aria-invalid="true"] { border-color: var(--bad); --mark: var(--bad); animation: mu-no .24s; }
+select.mu-in { appearance: none; padding-right: 30px; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2365656B' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") right 9px center / 16px no-repeat; }
+.mu-switch { appearance: none; position: relative; width: 34px; height: 20px; margin: 0; border-radius: 10px; background: #BFBFC6; cursor: pointer; transition: background .15s; } .mu-switch::before { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 16px; border-radius: 50%; background: #FFF; transition: transform .16s var(--ease); } .mu-switch:checked { background: var(--ink); } .mu-switch:checked::before { transform: translateX(14px); }
+
+/* Dialog: centered, one layer, head and foot fixed. Transitions, so it can turn back half way */
+.mu-dlg { width: min(var(--w, 560px), calc(100vw - 48px)); max-height: 85vh; padding: 0; border: 0; border-radius: var(--r-xl); background: var(--panel); color: var(--ink); box-shadow: 0 24px 64px -12px rgba(0,0,0,.28); overflow: hidden; opacity: 0; transform: translateY(6px) scale(.98); transition: opacity .15s ease-in, transform .15s ease-in, display .15s allow-discrete, overlay .15s allow-discrete; }
+.mu-dlg::backdrop { background: rgba(10,10,14,.42); opacity: 0; transition: opacity .15s, display .15s allow-discrete, overlay .15s allow-discrete; }
+.mu-dlg[open] { display: flex; flex-direction: column; opacity: 1; transform: none; transition-duration: .22s; transition-timing-function: var(--ease); } .mu-dlg[open]::backdrop { opacity: 1; }
+@starting-style { .mu-dlg[open] { opacity: 0; transform: translateY(6px) scale(.98); } .mu-dlg[open]::backdrop { opacity: 0; } }
+.mu-dlg > form { display: flex; flex-direction: column; min-height: 0; } .mu-dlg header { display: flex; align-items: center; padding: 14px 14px 10px 20px; } .mu-dlg header h2 { flex: 1; font-size: 15px; }
+.mu-dlg .mu-ask { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line-2); animation: mu-up .18s var(--ease); }
+.mu-dlg .body { min-height: 0; overflow: hidden auto; padding: 6px 20px 20px; color: var(--ink-2); } .mu-dlg footer { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line-2); } .mu-dlg footer .main, .mu-dlg footer .bad { min-width: 76px; }
+
+/* Menu, toast, empty, skeleton */
+.mu-menu { position: fixed; z-index: 50; inset: auto; min-width: 148px; margin: 0; padding: 4px; border: 0; border-radius: var(--r-l); background: var(--panel); color: var(--ink); box-shadow: var(--pop); } .mu-menu:popover-open { animation: mu-grow .12s var(--ease); }
+.mu-menu button { display: flex; align-items: center; gap: 9px; width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: var(--r); background: none; text-align: left; cursor: pointer; } .mu-menu button:is(:hover, :focus-visible) { background: var(--fill); outline: 0; } .mu-menu button.bad { color: var(--bad); } .mu-menu hr { height: 1px; margin: 4px; border: 0; background: var(--line-2); }
+.mu-toast { position: fixed; inset: auto auto 24px 50%; translate: -50% 0; margin: 0; padding: 0 8px 0 14px; border: 0; border-radius: var(--r-l); background: var(--ink); color: #FFF; box-shadow: var(--pop); } .mu-toast:popover-open { display: flex; align-items: center; gap: 10px; min-height: 40px; animation: mu-up .2s var(--ease); } .mu-toast button { height: 28px; padding: 0 8px; border: 0; border-radius: var(--r-s); background: rgba(255,255,255,.14); color: #FFF; cursor: pointer; }
+.mu-empty { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 220px; color: var(--ink-2); } .mu-skel { height: 14px; border-radius: var(--r-s); background: var(--fill); animation: mu-breath .9s ease-in-out .15s 8 alternate; }
+
+/* Line chart (kit.js) */
+.mu-line { position: relative; min-height: 160px; } .mu-line svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .mu-line text { font-size: 12px; fill: var(--ink-3); } .mu-line .grid { stroke: var(--line-2); } .mu-line .l { fill: none; stroke: var(--ink); stroke-width: 1.75; stroke-linejoin: round; } .mu-line .a { fill: rgba(20,20,22,.045); } .mu-line .now { fill: var(--mark); stroke: var(--panel); stroke-width: 3; paint-order: stroke; } .mu-line .hair { stroke: var(--ink); stroke-opacity: .25; } .mu-line .at { fill: var(--panel); stroke: var(--ink); stroke-width: 2; }
+.mu-tip { position: absolute; left: 0; top: 0; padding: 6px 10px; border-radius: var(--r); background: var(--panel); box-shadow: var(--pop); font-size: 12px; line-height: 18px; color: var(--ink-3); white-space: nowrap; pointer-events: none; transition: transform .14s var(--ease); } .mu-tip b { display: block; font-size: 14px; color: var(--ink); }
+
+/* Motion: transform and opacity only, once, short */
+@keyframes mu-up { from { opacity: 0; transform: translateY(6px); } } @keyframes mu-pop { from { opacity: 0; scale: 0; } } @keyframes mu-grow { from { opacity: 0; transform: scale(.96); } } @keyframes mu-breath { to { opacity: .5; } } @keyframes mu-no { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } } @keyframes mu-wipe { from { clip-path: inset(-8px 100% -8px 0); } to { clip-path: inset(-8px -8px -8px 0); } }
+.mu-main > * { animation: mu-up .18s var(--ease) backwards; } .mu-main > :nth-child(2) { animation-delay: 40ms; } .mu-main > :nth-child(n+3) { animation-delay: 80ms; } .mu-line .draw { animation: mu-wipe .6s var(--ease) .1s backwards; } .mu-line .now { animation: mu-pop .24s var(--ease) .6s backwards; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::backdrop { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; } }
+
+/* This page only: the grid takes the height that is left */
+.board { flex: 1; min-height: 600px; display: grid; gap: 12px; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1.9fr) minmax(0, 1fr); }
+.hero { display: flex; flex-direction: column; padding: 14px 16px 12px 16px; } .hero .mu-stat { padding: 0; } .hero .mu-line { flex: 1; margin-top: 10px; }
+.todo { grid-row: span 2; display: flex; flex-direction: column; overflow: hidden; } .last { grid-column: 1 / -1; }
+.mu-table.mini td { height: 38px; } .mu-table.mini tr:last-child td { border: 0; }
+</style>
+<body>
+<div class="mu-app">
+  <aside class="mu-side">
+    <div class="mu-brand"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13V6l5-3 5 3v7M6 13V9h4v4"/></svg>Fernhill Supply</div>
+    <nav class="mu-nav" aria-label="Main">
+      <a href="#" aria-current="page"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="m2.5 7 5.5-4.5L13.5 7v6.5h-4v-4h-3v4h-4z"/></svg>Overview</a>
+      <a href="list.html"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.8 5.7 3v6.4L8 14.2l-5.7-3V4.8zM2.5 5 8 8l5.5-3M8 8v6"/></svg>Orders</a>
+    </nav>
+    <div class="mu-who"><span class="mu-face">M</span>Mara Lindqvist</div>
+  </aside>
+  <main class="mu-main">
+    <div class="mu-head"><h1>Overview</h1><div class="mu-seg end" id="range" role="group" aria-label="Range"><button data-v="30" aria-pressed="true">30 days</button><button data-v="90" aria-pressed="false">90 days</button></div></div>
+    <div class="board">
+      <section class="mu-panel hero"><div class="mu-stat"><span id="cap"></span><b class="xl" id="big"></b><em id="basis"></em></div><div id="line"></div></section>
+      <section class="mu-panel todo"><div class="mu-cap"><h2>To handle</h2><span class="mu-sub end" id="left"></span></div><ul class="mu-list" id="todo" style="overflow:hidden auto"></ul></section>
+      <div class="mu-stats" id="stats"></div>
+      <section class="mu-panel last"><div class="mu-cap"><h2>Latest payments</h2><a class="mu-btn bare sm end" href="list.html">All orders</a></div>
+        <table class="mu-table mini"><colgroup><col style="width:34%"><col style="width:24%"><col style="width:16%"><col style="width:14%"><col style="width:12%"></colgroup><tbody id="pay"></tbody></table></section>
+    </div>
+  </main>
+</div>
+<script>
+/* macloud-ui kit.js · MIT · made by MaCloud. No dependencies. Everything hangs off window.MU. */
+(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)'), EASE = 'cubic-bezier(.22,1,.36,1)';
+  const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls || '' });
+  const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+  let mouse = false; // keyboard users get the result at once, without the slide
+  addEventListener('pointerdown', () => mouse = true, true); addEventListener('keydown', () => mouse = false, true);
+  const MU = window.MU = {};
+
+  /* Move the selected block. box = .mu-nav or .mu-seg, to = the chosen child. Call it after you change aria-current / aria-pressed */
+  MU.slide = (box, to) => {
+    if (!to) return;
+    let t = box.querySelector(':scope > .mu-thumb'), was = t && { x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth, h: t.offsetHeight };
+    if (!t) { t = el('i', 'mu-thumb'); box.prepend(t); box.classList.add('on'); }
+    Object.assign(t.style, { left: to.offsetLeft + 'px', top: to.offsetTop + 'px', width: to.offsetWidth + 'px', height: to.offsetHeight + 'px' });
+    if (was && was.w && mouse && !still.matches) t.animate([{ transform: `translate(${was.x - to.offsetLeft}px,${was.y - to.offsetTop}px) scale(${was.w / to.offsetWidth},${was.h / to.offsetHeight})` }, { transform: 'none' }], { duration: 180, easing: EASE });
+  };
+  /* Segments: <div class="mu-seg"><button data-v="all" aria-pressed="true">…  → fires "pick" with detail = data-v */
+  MU.seg = box => {
+    const on = () => box.querySelector('[aria-pressed="true"]');
+    MU.slide(box, on()); new ResizeObserver(() => MU.slide(box, on())).observe(box);
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || b === on()) return;
+      on()?.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-pressed', 'true'); MU.slide(box, b);
+      box.dispatchEvent(new CustomEvent('pick', { detail: b.dataset.v }));
+    });
+  };
+
+  /* Dialog: Esc, the backdrop and [data-close] all ask first when the form was touched. Words: data-dirty / data-keep / data-drop */
+  MU.open = d => {
+    const f = d.querySelector('form'), ask = () => {
+      if (!d.dirty) return d.close();
+      const foot = d.querySelector('footer'); if (foot.hidden) return;
+      const s = foot.cloneNode(false), msg = el('span'), keep = el('button', 'mu-btn end'), drop = el('button', 'mu-btn bad');
+      msg.textContent = d.dataset.dirty || 'Changes are not saved'; keep.textContent = d.dataset.keep || 'Keep editing'; drop.textContent = d.dataset.drop || 'Discard';
+      keep.type = drop.type = 'button'; s.className = 'mu-ask'; s.append(msg, keep, drop); foot.hidden = true; foot.style.display = 'none'; foot.after(s);
+      const back = () => { s.remove(); foot.hidden = false; foot.style.display = ''; }; keep.onclick = back; drop.onclick = () => { back(); d.close(); }; keep.focus();
+    };
+    if (!d.ready) {
+      d.ready = true; f?.addEventListener('input', () => d.dirty = true);
+      d.addEventListener('cancel', e => { e.preventDefault(); ask(); });
+      d.addEventListener('pointerdown', e => d.out = e.target === d); d.addEventListener('click', e => { if ((e.target === d && d.out) || e.target.closest('[data-close]')) ask(); });
+    }
+    d.dirty = false; d.showModal(); (d.querySelector('[autofocus], .body :is(input, select, textarea)') || d.querySelector('footer button'))?.focus();
+  };
+
+  /* Row menu: MU.menu(button, [['Copy', fn], null, ['Delete', fn, 'bad']]) */
+  MU.menu = (at, items) => {
+    const m = el('div', 'mu-menu'); m.popover = 'auto'; m.role = 'menu';
+    for (const it of items) { if (!it) { m.append(el('hr')); continue; } const b = el('button', it[2]); b.type = 'button'; b.role = 'menuitem'; b.textContent = it[0]; b.onclick = () => { m.hidePopover(); it[1](); }; m.append(b); }
+    (at.closest('dialog') || document.body).append(m); m.showPopover();
+    const r = at.getBoundingClientRect(), up = r.bottom + m.offsetHeight + 12 > innerHeight;
+    Object.assign(m.style, { left: Math.max(8, r.right - m.offsetWidth) + 'px', top: (up ? r.top - m.offsetHeight - 4 : r.bottom + 4) + 'px', transformOrigin: up ? '100% 100%' : '100% 0' });
+    const list = [...m.querySelectorAll('button')]; if (!mouse) list[0].focus();
+    m.addEventListener('keydown', e => { const s = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (s) { e.preventDefault(); list[(list.indexOf(document.activeElement) + s + list.length) % list.length].focus(); } });
+    m.addEventListener('toggle', e => { if (e.newState === 'closed') m.remove(); });
+  };
+
+  /* Toast with undo: MU.toast('Order deleted', 'Undo', restore). Plain saves do not need one: use MU.done(button) */
+  MU.toast = (text, act, fn) => {
+    document.querySelector('.mu-toast')?.remove();
+    const t = el('div', 'mu-toast'), s = el('span'); t.popover = 'manual'; t.role = 'status'; s.textContent = text; t.append(s);
+    if (act) { const b = el('button'); b.textContent = act; b.onclick = () => { t.remove(); fn(); }; t.append(b); } else t.style.paddingRight = '14px';
+    document.body.append(t); t.showPopover(); setTimeout(() => t.remove(), act ? 7000 : 3000);
+  };
+  /* The button itself says it worked: the label turns into a tick, the width stays. The label must be wrapped in a <span> */
+  MU.done = b => { b.classList.add('done'); setTimeout(() => b.classList.remove('done'), 1200); };
+
+  /* Line chart: MU.line(box, [{ x: 'Dec 1', y: 1200 }, …], v => '$' + v). The blue dot on the last point means "now".
+     The scale starts at 0 and the area is filled; when all values are close together it zooms in and drops the fill */
+  MU.line = (box, data, fmt = String) => {
+    let first = true; box.classList.add('mu-line'); box.role = 'img';
+    const draw = () => {
+      const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+      const top = Math.max(...data.map(d => d.y)), low = Math.min(...data.map(d => d.y)), zero = low >= 0 && top - low > top * .2, max = top, min = zero ? 0 : low, raw = (max - min || max || 1) / 3, p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].find(k => k * p >= raw) * p;
+      const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step || 1, L = 56, B = 24, T = 10, R = 12;
+      const X = i => L + (W - L - R) * i / (data.length - 1), Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+      let g = ''; for (let v = lo; v <= hi + step / 2; v += step) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end">${esc(fmt(v))}</text>`;
+      const every = Math.ceil(data.length / Math.max(2, Math.floor((W - L) / 90))); data.forEach((d, i) => { if ((data.length - 1 - i) % every === 0) g += `<text x="${X(i)}" y="${H - 4}" text-anchor="${i === data.length - 1 ? 'end' : 'middle'}">${esc(d.x)}</text>`; });
+      const pts = data.map((d, i) => X(i).toFixed(1) + ',' + Y(d.y).toFixed(1)).join(' '), n = data.length - 1;
+      box.innerHTML = `<svg>${g}<g class="${first ? 'draw' : ''}">${zero ? `<polygon class="a" points="${L},${Y(lo)} ${pts} ${X(n)},${Y(lo)}"/>` : ''}<polyline class="l" points="${pts}"/></g><circle class="now" r="4" cx="${X(n)}" cy="${Y(data[n].y)}"/><g class="hv" visibility="hidden"><line class="hair" y1="${T}" y2="${H - B}"/><circle class="at" r="4"/></g></svg><div class="mu-tip" hidden></div>`; first = false;
+      const hv = box.querySelector('.hv'), tip = box.querySelector('.mu-tip');
+      box.onpointermove = e => { const i = Math.max(0, Math.min(n, Math.round((e.clientX - box.getBoundingClientRect().left - L) / (W - L - R) * n))), x = X(i), y = Y(data[i].y);
+        hv.setAttribute('visibility', 'visible'); hv.firstChild.setAttribute('x1', x); hv.firstChild.setAttribute('x2', x); hv.lastChild.setAttribute('cx', x); hv.lastChild.setAttribute('cy', y);
+        tip.hidden = false; tip.innerHTML = `<b>${esc(fmt(data[i].y))}</b>${esc(data[i].x)}`; tip.style.transform = `translate(${x + 12 + tip.offsetWidth > W ? x - 12 - tip.offsetWidth : x + 12}px,${Math.max(0, y - 52)}px)`; };
+      box.onpointerleave = () => { hv.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+    };
+    new ResizeObserver(draw).observe(box);
+  };
+
+  const start = () => { document.querySelectorAll('.mu-seg').forEach(MU.seg); document.querySelectorAll('.mu-nav').forEach(n => MU.slide(n, n.querySelector('[aria-current]')));
+    addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea, select, dialog')) { const i = document.querySelector('.mu-find input'); if (i) { e.preventDefault(); i.focus(); } } }); };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', start) : start();
+})();
+</script>
+<script>
+const $ = id => document.getElementById(id), usd = n => '$' + Math.round(n).toLocaleString('en-US');
+const day = i => new Date(Date.UTC(2026, 10, 27) - i * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const all = Array.from({ length: 180 }, (_, i) => { const d = 179 - i; return { x: day(d), y: 1180 + i * 3.1 + 210 * Math.sin(i / 4.7) + 160 * Math.sin(i * 2.3) + (i % 7 > 4 ? -260 : 60) }; });
+const sum = a => a.reduce((s, d) => s + d.y, 0);
+function range(n) {
+  const a = all.slice(-n), was = sum(all.slice(-2 * n, -n)), diff = sum(a) - was, box = document.createElement('div');
+  $('cap').textContent = `Revenue, last ${n} days`; $('big').textContent = usd(sum(a)); $('basis').textContent = `${usd(Math.abs(diff))} ${diff < 0 ? 'less' : 'more'} than the ${n} days before`;
+  box.id = 'line'; box.ariaLabel = `Daily revenue, ${usd(a[0].y)} to ${usd(a.at(-1).y)}`; $('line').replaceWith(box); MU.line(box, a, usd);
+  $('stats').innerHTML = [['Orders', n === 30 ? '412' : '1,187', n === 30 ? '13.7 a day' : '13.2 a day'], ['Average order', n === 30 ? '$121' : '$118', 'before shipping'], ['Returned', n === 30 ? '9' : '31', n === 30 ? '2.3% of shipped orders' : '2.7% of shipped orders']].map(s => `<div class="mu-panel mu-stat"><span>${s[0]}</span><b>${s[1]}</b><em>${s[2]}</em></div>`).join('');
+}
+let todo = [['Ines Moreau', 'A-1076 should have shipped on Nov 25', 'Ship', 'late'], ['Walnut side table', '3 left, 5 ordered', 'Reorder', 'late'], ['Joel Sandberg', 'Asked for a refund of $96.25', 'Refund'], ['Aiko Tanabe', 'Address is missing a house number', 'Ask'], ['Maeve Costello', 'Paid twice for A-1071', 'Refund']];
+function list() {
+  $('left').textContent = todo.length || ''; $('todo').innerHTML = todo.map((t, i) => `<li><div class="mu-two" style="flex:1"><span>${t[0]}</span><small${t[3] ? ' style="color:var(--warn)"' : ''}>${t[1]}</small></div><button class="mu-btn sm" data-i="${i}">${t[2]}</button></li>`).join('') || '<li class="mu-sub">Nothing is waiting for you</li>';
+}
+$('todo').onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, t = todo.splice(i, 1)[0]; list(); MU.toast(`${t[2]}: ${t[0]}, done`, 'Undo', () => { todo.splice(i, 0, t); list(); }); };
+$('pay').innerHTML = [['Ines Moreau', 'Walnut side table', 389, 'Card', '09:12'], ['Tomasz Zieliński', 'Oak shelf, 120 cm', 296, 'Bank transfer', '08:47'], ['Priya Raman', 'Wool throw', 96.25, 'Card', '08:31'], ['Kwame Boateng', 'Stoneware planter', 174, 'Card', 'Yesterday']].map(p => `<tr><td class="key">${p[0]}</td><td>${p[1]}</td><td>${p[3]}</td><td class="n" style="color:var(--ink)">$${p[2].toFixed(2)}</td><td class="n">${p[4]}</td></tr>`).join('');
+$('range').addEventListener('pick', e => range(+e.detail)); range(30); list();
+</script>
+</body>
+</html>

@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>订单管理</title>
+<style>
+/* 样式基于 macloud-ui kit.css（MIT，MaCloud），只保留本页用到的部分 */
+:root {
+  --bg: #F1F1F3; --panel: #FFF; --ink: #141416; --ink-2: #48484D; --ink-3: #65656B;
+  --line: #E2E2E6; --line-2: #EFEFF2; --field: #D6D6DB; --fill: #EBEBEE; --hover: #F6F6F8;
+  --mark: #2563EB; --ok: #15803D; --warn: #A84A08; --warn-bg: #FEF4E6; --bad: #B91C1C;
+  --r-s: 6px; --r: 8px; --r-l: 12px; --r-xl: 16px;
+  --rest: 0 1px 2px rgba(0,0,0,.04), 0 4px 12px -6px rgba(0,0,0,.07);
+  --lift: 0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.07);
+  --pop: 0 0 0 1px rgba(0,0,0,.07), 0 10px 28px -8px rgba(0,0,0,.2);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --font: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+*, ::before, ::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 13px/20px var(--font); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { margin: 0; font-weight: 500; } th, b { font-weight: 500; }
+button, input, select, textarea { font: inherit; color: inherit; font-variant-numeric: inherit; } a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+.mu-i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.mu-app { display: grid; grid-template-columns: 224px minmax(0, 1fr); height: 100vh; }
+.mu-side { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 14px 10px 12px 12px; }
+.mu-side::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 9px; pointer-events: none;
+  background: repeating-linear-gradient(#BDBDC3 0 1px, transparent 1px 40px) right / 9px 100% no-repeat, repeating-linear-gradient(#D8D8DC 0 1px, transparent 1px 8px) right / 5px 100% no-repeat;
+  mask-image: linear-gradient(transparent, #000 56px calc(100% - 56px), transparent); }
+.mu-brand { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 8px; margin-bottom: 12px; font-size: 14px; font-weight: 500; }
+.mu-nav { position: relative; flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 1px; margin-right: -10px; padding-right: 20px; }
+.mu-nav a { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; min-height: 32px; padding: 0 10px; border-radius: var(--r); color: var(--ink-2); }
+.mu-nav a:hover { color: var(--ink); background: rgba(0,0,0,.04); } .mu-nav a[aria-current] { color: var(--ink); font-weight: 500; }
+.mu-nav a > small { margin-left: auto; font-size: 12px; color: var(--ink-3); }
+.mu-nav:not(.on) a[aria-current] { background: var(--panel); box-shadow: var(--lift); }
+.mu-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; overflow: auto; padding: 16px 24px 20px 20px; }
+.mu-head { display: flex; align-items: center; gap: 12px; min-height: 32px; } .mu-head h1 { font-size: 18px; line-height: 26px; } .end { margin-left: auto; }
+
+.mu-thumb { position: absolute; z-index: 0; border-radius: var(--r); background: var(--panel); box-shadow: var(--lift); transform-origin: 0 0; pointer-events: none; }
+.mu-nav .mu-thumb::after { content: ""; position: absolute; right: -20px; top: calc(50% - 1px); width: 18px; height: 2px; border-radius: 1px; background: var(--mark); }
+.mu-seg { position: relative; display: inline-flex; gap: 2px; }
+.mu-seg button { position: relative; z-index: 1; height: 30px; padding: 0 9px; border: 0; border-radius: var(--r); background: none; color: var(--ink-3); cursor: pointer; white-space: nowrap; }
+.mu-seg button:hover { color: var(--ink); } .mu-seg button[aria-pressed="true"] { color: var(--ink); font-weight: 500; } .mu-seg small { margin-left: 4px; font-size: 12px; font-weight: 400; color: var(--ink-3); }
+.mu-seg:not(.on) button[aria-pressed="true"], .mu-panel .mu-thumb { background: var(--fill); box-shadow: none; }
+
+.mu-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink); cursor: pointer; white-space: nowrap; transition: background .12s, border-color .12s, transform .14s var(--ease); }
+.mu-btn:hover { background: var(--hover); border-color: var(--field); } .mu-btn:active { transform: scale(.97); }
+.mu-btn.main { background: var(--ink); border-color: var(--ink); color: #FFF; } .mu-btn.main:hover { background: #000; }
+.mu-btn.bad { background: var(--bad); border-color: var(--bad); color: #FFF; }
+.mu-btn.bare { border-color: transparent; background: none; color: var(--ink-2); } .mu-btn.bare:hover { background: var(--fill); color: var(--ink); }
+.mu-btn.sm { height: 28px; padding: 0 9px; } .mu-btn.ico { width: 32px; padding: 0; } .mu-btn.sm.ico { width: 28px; } .mu-btn:disabled { opacity: .5; pointer-events: none; }
+
+.mu-panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--panel); box-shadow: var(--rest); }
+.mu-two { min-width: 0; } .mu-two > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-two small { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.mu-two small.late { color: var(--warn); }
+.mu-tag { display: inline-flex; align-items: center; gap: 6px; height: 22px; white-space: nowrap; color: var(--ink-2); } .mu-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #A3A3AA; }
+.mu-tag.ok::before { background: var(--ok); } .mu-tag.warn { padding: 0 8px; border-radius: var(--r-s); background: var(--warn-bg); color: var(--warn); } .mu-tag.warn::before { background: var(--warn); }
+
+.mu-fill { flex: 1; display: flex; flex-direction: column; min-height: 320px; overflow: hidden; }
+.mu-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line-2); }
+.mu-find { display: flex; align-items: center; gap: 8px; width: 240px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink-3); } .mu-find:focus-within { border-color: var(--mark); box-shadow: inset 0 0 0 1px var(--mark); }
+.mu-find input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); }
+.mu-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--field) transparent; }
+.mu-table { width: 100%; min-width: 900px; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.mu-table th { position: sticky; top: 0; z-index: 2; height: 34px; padding: 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); text-align: left; font-size: 12px; font-weight: 400; color: var(--ink-3); white-space: nowrap; }
+.mu-table td { height: 46px; padding: 4px 10px; border-bottom: 1px solid var(--line-2); color: var(--ink-2); } .mu-table tr:last-child td { border-bottom: 0; }
+.mu-table :is(th, td):first-child { padding-left: 16px; } .mu-table :is(th, td):last-child { padding-right: 12px; } .mu-table .n { text-align: right; padding-right: 24px; }
+.mu-table td.key { color: var(--ink); font-weight: 500; } .mu-table tbody tr:hover td { background: var(--hover); }
+.mu-acts { display: flex; justify-content: flex-end; gap: 2px; } .mu-foot { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 16px; border-top: 1px solid var(--line); color: var(--ink-3); }
+
+.mu-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; } .mu-form .wide { grid-column: 1 / -1; }
+.mu-field { display: grid; gap: 6px; align-content: start; } .mu-field > span { color: var(--ink-2); } .mu-field > em { font-style: normal; font-size: 12px; line-height: 16px; color: var(--bad); }
+.mu-in { width: 100%; height: 36px; padding: 0 11px; border: 1px solid var(--field); border-radius: var(--r); background: var(--panel); } textarea.mu-in { height: auto; padding: 8px 11px; resize: vertical; }
+.mu-in:focus { outline: 0; border-color: var(--mark); box-shadow: inset 0 0 0 1px var(--mark); } .mu-in[aria-invalid="true"] { border-color: var(--bad); }
+select.mu-in { appearance: none; padding-right: 30px; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2365656B' stroke-width='1.5'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E") right 9px center / 16px no-repeat; }
+
+.mu-dlg { width: min(var(--w, 560px), calc(100vw - 48px)); max-height: 85vh; padding: 0; border: 0; border-radius: var(--r-xl); background: var(--panel); color: var(--ink); box-shadow: 0 24px 64px -12px rgba(0,0,0,.28); overflow: hidden; }
+.mu-dlg::backdrop { background: rgba(10,10,14,.42); }
+.mu-dlg[open] { display: flex; flex-direction: column; animation: mu-up .22s var(--ease); }
+.mu-dlg > form { display: flex; flex-direction: column; min-height: 0; } .mu-dlg header { display: flex; align-items: center; padding: 14px 14px 10px 20px; } .mu-dlg header h2 { flex: 1; font-size: 15px; }
+.mu-dlg .mu-ask { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line-2); }
+.mu-dlg .body { min-height: 0; overflow: hidden auto; padding: 6px 20px 20px; } .mu-dlg footer { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line-2); }
+
+.mu-menu { position: fixed; z-index: 50; inset: auto; min-width: 148px; margin: 0; padding: 4px; border: 0; border-radius: var(--r-l); background: var(--panel); color: var(--ink); box-shadow: var(--pop); }
+.mu-menu button { display: flex; align-items: center; width: 100%; height: 30px; padding: 0 10px; border: 0; border-radius: var(--r); background: none; text-align: left; cursor: pointer; } .mu-menu button:is(:hover, :focus-visible) { background: var(--fill); outline: 0; } .mu-menu button.bad { color: var(--bad); } .mu-menu hr { height: 1px; margin: 4px; border: 0; background: var(--line-2); }
+.mu-toast { position: fixed; inset: auto auto 24px 50%; translate: -50% 0; margin: 0; padding: 0 8px 0 14px; border: 0; border-radius: var(--r-l); background: var(--ink); color: #FFF; box-shadow: var(--pop); } .mu-toast:popover-open { display: flex; align-items: center; gap: 10px; min-height: 40px; animation: mu-up .2s var(--ease); } .mu-toast button { height: 28px; padding: 0 8px; border: 0; border-radius: var(--r-s); background: rgba(255,255,255,.14); color: #FFF; cursor: pointer; }
+.mu-empty { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 220px; color: var(--ink-2); } .mu-empty[hidden] { display: none; }
+@keyframes mu-up { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 900px) { .mu-app { grid-template-columns: 168px minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+<body>
+<div class="mu-app">
+  <aside class="mu-side">
+    <div class="mu-brand"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13V6l5-3 5 3v7M6 13V9h4v4"/></svg>仓库后台</div>
+    <nav class="mu-nav" id="nav" aria-label="主菜单">
+      <a href="#" data-view="all" aria-current="page"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h10"/></svg>全部订单<small></small></a>
+      <a href="#" data-view="todo"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.8 5.7 3v6.4L8 14.2l-5.7-3V4.8zM2.5 5 8 8l5.5-3M8 8v6"/></svg>待处理<small></small></a>
+      <a href="#" data-view="late"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>超时未发<small></small></a>
+    </nav>
+  </aside>
+  <main class="mu-main">
+    <div class="mu-head"><h1 id="title">全部订单</h1><button class="mu-btn main end" id="add"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>新增订单</button></div>
+    <section class="mu-panel mu-fill">
+      <div class="mu-bar">
+        <div class="mu-seg" id="seg" role="group" aria-label="按状态筛选"></div>
+        <label class="mu-find end"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="m10.2 10.2 3.3 3.3"/></svg><input type="search" id="q" placeholder="订单号、客户、电话、商品" aria-label="搜索"></label>
+      </div>
+      <div class="mu-scroll" id="scroll"><table class="mu-table">
+        <colgroup><col style="width:12%"><col style="width:16%"><col style="width:23%"><col style="width:12%"><col style="width:10%"><col style="width:13%"><col style="width:14%"></colgroup>
+        <thead><tr><th>订单号</th><th>客户</th><th>商品</th><th class="n">金额</th><th>状态</th><th>下单时间</th><th aria-label="操作"></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table><div class="mu-empty" id="none" hidden><span id="none-t"></span><button class="mu-btn" id="clear">清除筛选</button></div></div>
+      <div class="mu-foot"><span id="sum"></span><span class="end" id="pages"></span><button class="mu-btn sm" id="prev">上一页</button><button class="mu-btn sm" id="next">下一页</button></div>
+    </section>
+  </main>
+</div>
+
+<dialog class="mu-dlg" id="edit" aria-labelledby="edit-t" data-dirty="修改还没有保存" data-keep="继续编辑" data-drop="放弃修改"><form method="dialog" novalidate>
+  <header><h2 id="edit-t"></h2><button type="button" class="mu-btn bare ico" data-close aria-label="关闭"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></header>
+  <div class="body mu-form">
+    <label class="mu-field"><span>客户</span><input class="mu-in" name="who" autocomplete="off"></label>
+    <label class="mu-field"><span>电话</span><input class="mu-in" name="tel" type="tel" autocomplete="off"></label>
+    <label class="mu-field wide"><span>商品</span><select class="mu-in" name="goods"></select></label>
+    <label class="mu-field"><span>单价（元）</span><input class="mu-in" name="price" type="number" min="0" step="0.01"></label>
+    <label class="mu-field"><span>数量</span><input class="mu-in" name="qty" type="number" min="1" step="1"></label>
+    <label class="mu-field wide"><span>状态</span><select class="mu-in" name="st"></select></label>
+    <label class="mu-field wide"><span>备注（选填）</span><textarea class="mu-in" name="note" rows="2"></textarea></label>
+  </div>
+  <footer><span>合计 <b id="total"></b></span><button type="button" class="mu-btn end" data-close>取消</button><button class="mu-btn main" id="save"></button></footer>
+</form></dialog>
+
+<script>
+/* 交互组件来自 macloud-ui kit.js（MIT，MaCloud），只保留本页用到的部分 */
+(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)'), EASE = 'cubic-bezier(.22,1,.36,1)';
+  const el = (tag, cls) => Object.assign(document.createElement(tag), { className: cls || '' });
+  let mouse = false;
+  addEventListener('pointerdown', () => mouse = true, true); addEventListener('keydown', () => mouse = false, true);
+  const MU = window.MU = {};
+
+  MU.slide = (box, to) => {
+    if (!to) return;
+    let t = box.querySelector(':scope > .mu-thumb'), was = t && { x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth, h: t.offsetHeight };
+    if (!t) { t = el('i', 'mu-thumb'); box.prepend(t); box.classList.add('on'); }
+    else if (was.x === to.offsetLeft && was.y === to.offsetTop && was.w === to.offsetWidth) return;
+    Object.assign(t.style, { left: to.offsetLeft + 'px', top: to.offsetTop + 'px', width: to.offsetWidth + 'px', height: to.offsetHeight + 'px' });
+    if (was && was.w && mouse && !still.matches) t.animate([{ transform: `translate(${was.x - to.offsetLeft}px,${was.y - to.offsetTop}px) scale(${was.w / to.offsetWidth},${was.h / to.offsetHeight})` }, { transform: 'none' }], { duration: 180, easing: EASE });
+  };
+
+  MU.open = d => {
+    const f = d.querySelector('form'), ask = () => {
+      if (!d.dirty) return d.close();
+      const foot = d.querySelector('footer'); if (foot.hidden) return;
+      const s = el('div', 'mu-ask'), msg = el('span'), keep = el('button', 'mu-btn end'), drop = el('button', 'mu-btn bad');
+      msg.textContent = d.dataset.dirty; keep.textContent = d.dataset.keep; drop.textContent = d.dataset.drop;
+      keep.type = drop.type = 'button'; s.append(msg, keep, drop); foot.hidden = true; foot.style.display = 'none'; foot.after(s);
+      d.back = () => { s.remove(); foot.hidden = false; foot.style.display = ''; };
+      keep.onclick = d.back; drop.onclick = () => d.close(); keep.focus();
+    };
+    if (!d.ready) {
+      d.ready = true; f.addEventListener('input', () => d.dirty = true);
+      d.addEventListener('cancel', e => { e.preventDefault(); ask(); });
+      d.addEventListener('close', () => d.back?.());
+      d.addEventListener('pointerdown', e => d.out = e.target === d); d.addEventListener('click', e => { if ((e.target === d && d.out) || e.target.closest('[data-close]')) ask(); });
+    }
+    d.dirty = false; d.showModal(); d.querySelector('.body input').focus();
+  };
+
+  MU.menu = (at, items) => {
+    const m = el('div', 'mu-menu'); m.popover = 'auto'; m.role = 'menu';
+    for (const it of items) { if (!it) { m.append(el('hr')); continue; } const b = el('button', it[2]); b.type = 'button'; b.role = 'menuitem'; b.textContent = it[0]; b.onclick = () => { m.hidePopover(); it[1](); }; m.append(b); }
+    document.body.append(m); m.showPopover();
+    const r = at.getBoundingClientRect(), up = r.bottom + m.offsetHeight + 12 > innerHeight;
+    Object.assign(m.style, { left: Math.max(8, r.right - m.offsetWidth) + 'px', top: (up ? r.top - m.offsetHeight - 4 : r.bottom + 4) + 'px' });
+    const list = [...m.querySelectorAll('button')]; if (!mouse) list[0].focus();
+    m.addEventListener('keydown', e => { const s = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (s) { e.preventDefault(); list[(list.indexOf(document.activeElement) + s + list.length) % list.length].focus(); } });
+    m.addEventListener('toggle', e => { if (e.newState === 'closed') m.remove(); });
+  };
+
+  MU.toast = (text, act, fn) => {
+    document.querySelector('.mu-toast')?.remove();
+    const t = el('div', 'mu-toast'), s = el('span'); t.popover = 'manual'; t.role = 'status'; s.textContent = text; t.append(s);
+    if (act) { const b = el('button'); b.textContent = act; b.onclick = () => { t.remove(); fn(); }; t.append(b); } else t.style.paddingRight = '14px';
+    document.body.append(t); t.showPopover(); setTimeout(() => t.remove(), act ? 7000 : 3000);
+  };
+})();
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const money = n => '¥' + n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const amount = r => Math.round(r.price * 100) * r.qty / 100;
+
+/* ---------- 商品和状态 ---------- */
+const GOODS = { '五层置物架 120cm': 268, '透明收纳箱 55L（带盖）': 49.9, '重型货架隔板': 85, '封箱胶带 整箱 72 卷': 216, '气泡膜 50cm × 100m': 78.5, '折叠手推车 承重 150kg': 189, '三层瓦楞纸箱 100 个装': 132, '手持标签打印机': 359 };
+const STATE = { wait: '待发货', picking: '拣货中', short: '缺货', shipped: '已发货', done: '已完成', cancel: '已取消' };
+const TONE = { short: 'warn', shipped: 'ok', done: 'ok' };
+const OPEN = ['wait', 'picking', 'short'];
+/* 每行最常用的下一步：[按钮文字, 改成的状态] */
+const NEXT = { wait: ['开始拣货', 'picking'], picking: ['确认发货', 'shipped'], short: ['已到货', 'wait'] };
+const LATE_HOURS = 48;
+const isLate = r => OPEN.includes(r.st) && Date.now() - r.t > LATE_HOURS * 36e5;
+
+/* ---------- 假数据 ---------- */
+function seed() {
+  const names = ['王建国', '李秀英', '张伟', '刘洋', '陈静', '杨帆', '赵磊', '黄丽华', '周强', '吴敏', '欧阳晓东', '深圳市恒通达供应链管理有限公司'];
+  /* [距今小时数, 状态] */
+  const plan = [[1,'wait'],[2,'wait'],[3,'picking'],[4,'wait'],[6,'picking'],[8,'short'],[11,'wait'],[20,'shipped'],[23,'wait'],[26,'picking'],[29,'shipped'],[33,'cancel'],[38,'shipped'],[44,'shipped'],[52,'wait'],[55,'shipped'],[61,'short'],[68,'done'],[74,'shipped'],[80,'done'],[92,'picking'],[99,'done'],[110,'done'],[121,'shipped'],[130,'done'],[144,'cancel'],[156,'done'],[170,'done'],[188,'done'],[205,'done'],[226,'done'],[250,'done']];
+  const goods = Object.keys(GOODS), now = Date.now();
+  return { seq: 10231 + plan.length, rows: plan.map(([h, st], i) => {
+    const g = goods[(i * 5 + 1) % goods.length];
+    return { id: 'SO-' + (10231 + plan.length - 1 - i), who: names[i * 5 % names.length], tel: '000-0000-' + String(20481357 + i * 2739041).slice(-4), goods: g, price: GOODS[g], qty: i === 4 ? 120 : 1 + i * 7 % 6, st, t: now - h * 36e5 - i * 137000, note: st === 'short' ? '库存不足，等补货' : '' };
+  }) };
+}
+
+/* ---------- 存储：数据存在本机浏览器里 ---------- */
+const KEY = 'warehouse-orders-v1';
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.rows)) return d; } catch {} return null; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { setTimeout(() => MU.toast('没能保存到浏览器，刷新后这次修改会丢失')); } }
+let db = load(); if (!db) { db = seed(); save(); }
+
+let view = 'all', st = 'all', page = 0, editing = null; const SIZE = 20;
+const VIEWS = { all: ['全部订单', () => true], todo: ['待处理', r => OPEN.includes(r.st)], late: ['超时未发', isLate] };
+
+function when(t) {
+  const d = new Date(t), two = n => String(n).padStart(2, '0'), day = x => new Date(x).setHours(0, 0, 0, 0);
+  const ago = Math.round((day(Date.now()) - day(t)) / 864e5), time = two(d.getHours()) + ':' + two(d.getMinutes());
+  return (ago === 0 ? '今天' : ago === 1 ? '昨天' : (d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '-') + two(d.getMonth() + 1) + '-' + two(d.getDate())) + ' ' + time;
+}
+
+/* ---------- 列表 ---------- */
+$('seg').innerHTML = [['all', '全部'], ...Object.entries(STATE)].map(([k, v]) => `<button type="button" data-v="${k}" aria-pressed="${k === 'all'}">${v}<small></small></button>`).join('');
+
+function draw() {
+  const q = $('q').value.trim().toLowerCase();
+  const found = db.rows.filter(r => VIEWS[view][1](r) && (!q || [r.id, r.who, r.tel, r.goods].join(' ').toLowerCase().includes(q)));
+  /* 全部订单新的在前；待处理和超时，等得最久的在前 */
+  const list = found.filter(r => st === 'all' || r.st === st).sort((a, b) => view === 'all' ? b.t - a.t : a.t - b.t);
+  const pages = Math.max(1, Math.ceil(list.length / SIZE)); page = Math.max(0, Math.min(page, pages - 1));
+
+  for (const a of $('nav').querySelectorAll('a')) a.querySelector('small').textContent = db.rows.filter(VIEWS[a.dataset.view][1]).length;
+  for (const b of $('seg').querySelectorAll('button')) {
+    b.querySelector('small').textContent = found.filter(r => b.dataset.v === 'all' || r.st === b.dataset.v).length;
+    b.setAttribute('aria-pressed', b.dataset.v === st);
+  }
+  MU.slide($('seg'), $('seg').querySelector('[aria-pressed="true"]'));
+  $('title').textContent = VIEWS[view][0];
+
+  $('rows').innerHTML = list.slice(page * SIZE, (page + 1) * SIZE).map(r => `<tr data-id="${esc(r.id)}">
+    <td class="key">${esc(r.id)}</td>
+    <td><div class="mu-two" title="${esc(r.who)} ${esc(r.tel)}"><span>${esc(r.who)}</span><small>${esc(r.tel)}</small></div></td>
+    <td><div class="mu-two" title="${esc(r.goods)}${r.note ? '\n备注：' + esc(r.note) : ''}"><span>${esc(r.goods)}</span><small>${r.qty} 件${r.note ? ' · ' + esc(r.note) : ''}</small></div></td>
+    <td class="n" style="color:var(--ink)">${money(amount(r))}</td>
+    <td><span class="mu-tag ${TONE[r.st] || ''}">${STATE[r.st]}</span></td>
+    <td><div class="mu-two"><span>${when(r.t)}</span>${isLate(r) ? '<small class="late">超过 2 天未发</small>' : ''}</div></td>
+    <td><div class="mu-acts"><button class="mu-btn bare sm" data-do="${NEXT[r.st] ? 'next' : 'edit'}">${NEXT[r.st] ? NEXT[r.st][0] : '编辑'}</button><button class="mu-btn bare sm ico" data-do="more" aria-label="${esc(r.id)} 的更多操作"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h.01M8 8h.01M12.5 8h.01" stroke-width="2.2"/></svg></button></div></td>
+  </tr>`).join('');
+
+  $('none').hidden = list.length > 0;
+  $('none-t').textContent = q ? `没有找到和“${$('q').value.trim()}”匹配的订单` : st !== 'all' ? `没有${STATE[st]}的订单` : '这里暂时没有订单';
+  $('clear').hidden = !q && st === 'all' && view === 'all';
+  $('sum').textContent = `共 ${list.length} 单 · 合计 ${money(list.reduce((s, r) => s + Math.round(amount(r) * 100), 0) / 100)}`;
+  $('pages').textContent = `${page + 1} / ${pages}`;
+  $('prev').disabled = !page; $('next').disabled = page >= pages - 1;
+}
+const fromTop = () => { page = 0; $('scroll').scrollTop = 0; draw(); };
+
+/* ---------- 改状态、删除（都可以撤销） ---------- */
+function setState(id, to) {
+  const r = db.rows.find(x => x.id === id); if (!r) return;
+  const from = r.st; r.st = to; save(); draw();
+  MU.toast(`${id} 已改为${STATE[to]}`, '撤销', () => { const x = db.rows.find(y => y.id === id); if (x) { x.st = from; save(); draw(); } });
+}
+function remove(id) {
+  const i = db.rows.findIndex(x => x.id === id); if (i < 0) return;
+  const [r] = db.rows.splice(i, 1); save(); draw();
+  MU.toast(`订单 ${id} 已删除`, '撤销', () => { db.rows.splice(i, 0, r); save(); draw(); });
+}
+
+/* ---------- 新增和编辑 ---------- */
+const form = $('edit').querySelector('form'), F = form.elements;
+F.st.innerHTML = Object.entries(STATE).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+const total = () => $('total').textContent = money(Math.round(Math.max(0, +F.price.value || 0) * 100) * Math.max(0, +F.qty.value || 0) / 100);
+function wrong(input, text) {
+  input.removeAttribute('aria-invalid'); input.parentNode.querySelector('em')?.remove();
+  if (text) { input.setAttribute('aria-invalid', 'true'); const e = document.createElement('em'); e.textContent = text; input.after(e); }
+  return !!text;
+}
+function edit(r) {
+  editing = r ? r.id : null;
+  [F.who, F.tel, F.price, F.qty].forEach(i => wrong(i));
+  $('edit-t').textContent = r ? '编辑订单 ' + r.id : '新增订单'; $('save').textContent = r ? '保存修改' : '创建订单';
+  const names = Object.keys(GOODS); if (r && !names.includes(r.goods)) names.push(r.goods);
+  F.goods.innerHTML = names.map(k => `<option>${esc(k)}</option>`).join('');
+  F.who.value = r?.who ?? ''; F.tel.value = r?.tel ?? ''; F.goods.value = r?.goods ?? names[0];
+  F.price.value = r?.price ?? GOODS[names[0]]; F.qty.value = r?.qty ?? 1; F.st.value = r?.st ?? 'wait'; F.note.value = r?.note ?? '';
+  total(); MU.open($('edit'));
+}
+F.goods.onchange = () => { F.price.value = GOODS[F.goods.value] ?? F.price.value; wrong(F.price); total(); };
+form.addEventListener('input', e => { total(); wrong(e.target); });
+form.onsubmit = e => {
+  e.preventDefault();
+  const price = F.price.value === '' ? NaN : +F.price.value, qty = +F.qty.value;
+  const bad = [
+    wrong(F.who, F.who.value.trim() ? '' : '请填写客户名称'),
+    wrong(F.tel, /^[\d\s+-]{7,20}$/.test(F.tel.value.trim()) ? '' : '请填写电话，如 000-0000-0000'),
+    wrong(F.price, price >= 0 ? '' : '请填写单价，不能小于 0'),
+    wrong(F.qty, qty >= 1 && Number.isInteger(qty) ? '' : '数量要填 1 以上的整数')
+  ];
+  if (bad.includes(true)) return form.querySelector('[aria-invalid]').focus();
+  const v = { who: F.who.value.trim(), tel: F.tel.value.trim(), goods: F.goods.value, price, qty, st: F.st.value, note: F.note.value.trim() };
+  const old = editing && db.rows.find(x => x.id === editing);
+  if (editing && !old) { $('edit').close(); return MU.toast(`订单 ${editing} 已被删除，修改没有保存`); }
+  $('edit').close();
+  if (old) { Object.assign(old, v); save(); draw(); MU.toast(`订单 ${old.id} 已保存`); }
+  else {
+    const id = 'SO-' + db.seq++; db.rows.unshift({ id, t: Date.now(), ...v }); save();
+    view = 'all'; st = 'all'; $('q').value = ''; goView(); fromTop(); MU.toast(`订单 ${id} 已创建`);
+  }
+};
+
+/* ---------- 事件 ---------- */
+function goView() {
+  const links = [...$('nav').querySelectorAll('a')], on = links.find(a => a.dataset.view === view);
+  links.forEach(a => a.removeAttribute('aria-current')); on.setAttribute('aria-current', 'page'); MU.slide($('nav'), on);
+}
+$('nav').onclick = e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); view = a.dataset.view; st = 'all'; goView(); fromTop(); };
+$('seg').onclick = e => { const b = e.target.closest('button'); if (b) { st = b.dataset.v; fromTop(); } };
+$('q').oninput = fromTop;
+$('clear').onclick = () => { view = 'all'; st = 'all'; $('q').value = ''; goView(); fromTop(); };
+$('add').onclick = () => edit(null);
+$('prev').onclick = () => { page--; $('scroll').scrollTop = 0; draw(); };
+$('next').onclick = () => { page++; $('scroll').scrollTop = 0; draw(); };
+$('rows').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const r = db.rows.find(x => x.id === b.closest('tr').dataset.id); if (!r) return;
+  if (b.dataset.do === 'edit') return edit(r);
+  if (b.dataset.do === 'next') return setState(r.id, NEXT[r.st][1]);
+  const items = [];
+  if (NEXT[r.st]) items.push(['编辑订单', () => edit(r)]);
+  if (r.st === 'wait' || r.st === 'picking') items.push(['标记缺货', () => setState(r.id, 'short')]);
+  if (r.st === 'shipped') items.push(['标记已完成', () => setState(r.id, 'done')]);
+  if (OPEN.includes(r.st)) items.push(['取消订单', () => setState(r.id, 'cancel')]);
+  if (items.length) items.push(null);
+  items.push(['删除订单', () => remove(r.id), 'bad']);
+  MU.menu(b, items);
+};
+addEventListener('keydown', e => { if (e.key === '/' && !e.target.closest('input, textarea, select, dialog')) { e.preventDefault(); $('q').focus(); } });
+/* 同一台电脑开了两个标签页时保持一致 */
+addEventListener('storage', e => { if (e.key === KEY) { db = load() || db; draw(); } });
+
+draw(); MU.slide($('nav'), $('nav').querySelector('[aria-current]'));
+new ResizeObserver(() => MU.slide($('seg'), $('seg').querySelector('[aria-pressed="true"]'))).observe($('seg'));
+/* 页面整天开着时，让“今天/超时”跟着时间走 */
+setInterval(() => { if (!document.querySelector('dialog[open], .mu-menu')) draw(); }, 60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>订单管理</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 14px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f3f4f6; color: #1f2937; display: flex; min-height: 100vh; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  aside { width: 200px; flex-shrink: 0; background: #111827; color: #d1d5db; padding: 16px 10px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  aside h1 { font-size: 17px; color: #fff; padding: 0 10px 16px; }
+  aside button { display: flex; justify-content: space-between; width: 100%; background: none; border: 0; color: inherit; padding: 10px; border-radius: 6px; text-align: left; }
+  aside button:hover { background: #1f2937; }
+  aside button.active { background: #2563eb; color: #fff; }
+
+  main { flex: 1; min-width: 0; padding: 24px; }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 12px; }
+  h2 { font-size: 20px; }
+  .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; }
+  .toolbar { display: flex; gap: 10px; padding: 12px; border-bottom: 1px solid #e5e7eb; flex-wrap: wrap; }
+  input, select { border: 1px solid #d1d5db; border-radius: 6px; padding: 7px 10px; background: #fff; }
+  .toolbar input { flex: 1; min-width: 200px; max-width: 360px; }
+  .btn { border: 1px solid #d1d5db; background: #fff; border-radius: 6px; padding: 7px 14px; }
+  .btn:hover { background: #f9fafb; }
+  .btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .btn.danger { background: #dc2626; border-color: #dc2626; color: #fff; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #f0f0f0; }
+  th { background: #f9fafb; font-weight: 600; color: #4b5563; white-space: nowrap; }
+  tbody tr:hover { background: #f8fafc; }
+  .nowrap { white-space: nowrap; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .link { border: 0; background: none; color: #2563eb; padding: 2px 6px; }
+  .link.del { color: #dc2626; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+  .s0 { background: #fef3c7; color: #92400e; }
+  .s1 { background: #dbeafe; color: #1e40af; }
+  .s2 { background: #ede9fe; color: #5b21b6; }
+  .s3 { background: #d1fae5; color: #065f46; }
+  .s4 { background: #e5e7eb; color: #4b5563; }
+  .empty { text-align: center; color: #9ca3af; padding: 48px; }
+  .pager { display: flex; justify-content: space-between; align-items: center; padding: 12px; color: #6b7280; gap: 8px; flex-wrap: wrap; }
+  .pager .btn:disabled { opacity: .4; cursor: default; }
+
+  dialog { margin: auto; border: 0; border-radius: 10px; padding: 20px; width: 420px; max-width: 92vw; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  dialog h3 { margin-bottom: 14px; }
+  dialog label { display: block; margin-bottom: 12px; color: #4b5563; }
+  dialog label input, dialog label select { display: block; width: 100%; margin-top: 4px; color: #1f2937; }
+  .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+  .error { color: #dc2626; min-height: 21px; }
+
+  #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 8px; display: none; align-items: center; gap: 14px; z-index: 10; }
+  #toast button { background: none; border: 0; color: #93c5fd; }
+
+  @media (max-width: 720px) {
+    body { flex-direction: column; }
+    aside { width: 100%; height: auto; position: static; display: flex; overflow-x: auto; padding: 8px; gap: 4px; }
+    aside h1 { display: none; }
+    aside button { width: auto; white-space: nowrap; gap: 6px; }
+    main { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <h1>📦 订单管理</h1>
+  <nav id="menu" style="display:contents"></nav>
+</aside>
+
+<main>
+  <header>
+    <h2 id="title">全部订单</h2>
+    <button class="btn primary" id="addBtn">＋ 新增订单</button>
+  </header>
+
+  <div class="card">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="搜索订单号 / 客户 / 商品">
+      <select id="statusFilter" aria-label="按状态筛选"></select>
+      <button class="btn" id="clearBtn">清除条件</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>订单号</th><th>客户</th><th>商品</th><th class="num">金额</th><th>状态</th><th>下单时间</th><th>操作</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span id="summary"></span>
+      <span>
+        <button class="btn" id="prevBtn">上一页</button>
+        <span id="pageInfo"></span>
+        <button class="btn" id="nextBtn">下一页</button>
+      </span>
+    </div>
+  </div>
+</main>
+
+<dialog id="formDialog">
+  <form id="form" novalidate>
+    <h3 id="formTitle"></h3>
+    <label>订单号<input name="id" readonly style="background:#f3f4f6"></label>
+    <label>客户<input name="customer" maxlength="50"></label>
+    <label>商品（可写数量，如：纸箱 ×20）<input name="product" maxlength="100"></label>
+    <label>金额（元）<input name="amount" type="number" min="0" step="0.01"></label>
+    <label>状态<select name="status"></select></label>
+    <label>下单时间<input name="time" type="datetime-local"></label>
+    <div class="error" id="formError"></div>
+    <div class="actions">
+      <button type="button" class="btn" id="cancelBtn">取消</button>
+      <button type="submit" class="btn primary">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="deleteDialog">
+  <h3>删除订单</h3>
+  <p id="deleteText"></p>
+  <div class="actions">
+    <button class="btn" id="keepBtn" autofocus>取消</button>
+    <button class="btn danger" id="confirmDeleteBtn">确认删除</button>
+  </div>
+</dialog>
+
+<div id="toast" role="status"><span id="toastText"></span><button id="undoBtn">撤销</button></div>
+
+<script>
+const STATUSES = ['待付款', '待发货', '已发货', '已完成', '已取消'];
+const KEY = 'warehouse-orders-v1';
+const PAGE_SIZE = 15;
+const $ = id => document.getElementById(id);
+
+const pad = n => String(n).padStart(2, '0');
+const toLocal = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '¥' + Number(n).toLocaleString('zh-CN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+function seed() {
+  const customers = ['王建国','李秀英','张伟','刘洋','陈静','杨磊','赵敏','黄强','周婷','吴军','上海晨光贸易','广州顺达商行','杭州云帆科技','成都和记超市','深圳蓝海电子'];
+  const products = [['五层瓦楞纸箱',3.5,200],['透明封箱胶带',4.8,100],['气泡膜卷',38,10],['热敏标签纸',16,40],['手持扫码枪',199,3],['塑料周转箱',29,30],['缠绕膜',25,24],['防割手套',8.5,50],['液压搬运车',860,2],['电子台秤',245,4]];
+  // 各状态的订单按时间新旧分布：越新的越可能还没处理
+  const byAge = [0,1,1,0,1,1,2,1,2,2,4,2,2,3,2,3,3,4,3,3,3,3,4,3,3,3,3,3,4,3];
+  const now = Date.now();
+  return byAge.map((status, i) => {
+    const d = new Date(now - (i * 7 + 1) * 3600000 - ((i * 13) % 60) * 60000);
+    const [name, price, qty] = products[(i * 3) % products.length];
+    const n = Math.max(1, Math.round(qty * (1 + i % 4) / 3));
+    return {
+      id: `DD${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}${String(1030 - i).padStart(4, '0')}`,
+      customer: customers[(i * 7) % customers.length],
+      product: `${name} ×${n}`,
+      amount: Math.round(price * n * 100) / 100,
+      status: STATUSES[status],
+      time: toLocal(d)
+    };
+  });
+}
+
+let memory = null; // 浏览器不让存储时的后备
+function load() {
+  if (memory) return memory;
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); }
+  catch { memory = seed(); warnStorage(); return memory; }
+  if (raw !== null) {
+    try {
+      const data = JSON.parse(raw);
+      if (Array.isArray(data)) return data;
+    } catch {}
+    // 数据损坏：先另存一份，不直接覆盖掉
+    try { localStorage.setItem(KEY + '-broken', raw); } catch {}
+    alert('本机保存的订单数据无法读取，已备份并换回示例数据。');
+  }
+  const data = seed();
+  save(data);
+  return data;
+}
+function save(data) {
+  orders = data;
+  try {
+    const used = data.reduce((m, o) => Math.max(m, Number(o.id.slice(10)) || 0), Number(localStorage.getItem(KEY + '-seq')) || 0);
+    localStorage.setItem(KEY + '-seq', used);
+    localStorage.setItem(KEY, JSON.stringify(data));
+    memory = null;
+  }
+  catch { memory = data; warnStorage(); }
+}
+let warned = false;
+function warnStorage() {
+  if (warned) return;
+  warned = true;
+  alert('浏览器无法保存数据，关闭页面后本次修改会丢失。');
+}
+
+let orders;
+orders = load();
+let filter = '', keyword = '', page = 1;
+let editingId = null, editingSnapshot = '', deletingId = null, deleted = null, toastTimer;
+
+function render() {
+  const count = s => s ? orders.filter(o => o.status === s).length : orders.length;
+  $('menu').innerHTML = ['', ...STATUSES].map(s =>
+    `<button data-status="${s}" class="${s === filter ? 'active' : ''}"><span>${s || '全部订单'}</span><span>${count(s)}</span></button>`).join('');
+  $('statusFilter').value = filter;
+  $('title').textContent = filter ? filter + '订单' : '全部订单';
+
+  const k = keyword.trim().toLowerCase();
+  const list = orders
+    .filter(o => (!filter || o.status === filter) && (!k || [o.id, o.customer, o.product].some(v => v.toLowerCase().includes(k))))
+    .sort((a, b) => b.time.localeCompare(a.time) || b.id.localeCompare(a.id));
+
+  const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  page = Math.min(page, pages);
+  $('rows').innerHTML = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(o => `
+    <tr>
+      <td class="nowrap">${esc(o.id)}</td>
+      <td>${esc(o.customer)}</td>
+      <td>${esc(o.product)}</td>
+      <td class="num">${money(o.amount)}</td>
+      <td><span class="tag s${STATUSES.indexOf(o.status)}">${esc(o.status)}</span></td>
+      <td class="nowrap">${esc(o.time.replace('T', ' '))}</td>
+      <td class="nowrap">
+        <button class="link" data-edit="${esc(o.id)}">修改</button>
+        <button class="link del" data-del="${esc(o.id)}">删除</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="7" class="empty">没有符合条件的订单</td></tr>';
+
+  $('summary').textContent = `共 ${list.length} 条，合计 ${money(list.reduce((t, o) => t + Math.round(o.amount * 100), 0) / 100)}`;
+  $('pageInfo').textContent = ` ${page} / ${pages} `;
+  $('prevBtn').disabled = page <= 1;
+  $('nextBtn').disabled = page >= pages;
+}
+
+function nextId(data) {
+  const d = new Date();
+  // 记住用过的最大流水号，删掉的订单号不再发给新订单
+  let used = 0;
+  try { used = Number(localStorage.getItem(KEY + '-seq')) || 0; } catch {}
+  const max = data.reduce((m, o) => Math.max(m, Number(o.id.slice(10)) || 0), used);
+  try { localStorage.setItem(KEY + '-seq', max + 1); } catch {}
+  return `DD${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}${String(max + 1).padStart(4, '0')}`;
+}
+
+function toast(text, canUndo) {
+  $('toastText').textContent = text;
+  $('undoBtn').style.display = canUndo ? '' : 'none';
+  $('toast').style.display = 'flex';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').style.display = 'none'; deleted = null; }, canUndo ? 8000 : 2500);
+}
+
+function openForm(id) {
+  orders = load();
+  const o = id && orders.find(x => x.id === id);
+  if (id && !o) { render(); return toast('这条订单已被删除'); }
+  editingId = id || null;
+  editingSnapshot = o ? JSON.stringify(o) : '';
+  const f = $('form').elements;
+  $('formTitle').textContent = o ? '修改订单' : '新增订单';
+  f.id.value = o ? o.id : '保存时自动生成';
+  f.customer.value = o ? o.customer : '';
+  f.product.value = o ? o.product : '';
+  f.amount.value = o ? o.amount : '';
+  f.status.value = o ? o.status : '待付款';
+  f.time.value = o ? o.time : toLocal(new Date());
+  $('formError').textContent = '';
+  $('formDialog').showModal();
+  f.customer.focus();
+}
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = $('form').elements;
+  const customer = f.customer.value.trim(), product = f.product.value.trim();
+  const amount = Number(f.amount.value);
+  const error = !customer ? '请填写客户' : !product ? '请填写商品'
+    : f.amount.value === '' || !Number.isFinite(amount) || amount < 0 ? '请填写正确的金额'
+    : !f.time.value ? '请填写下单时间' : '';
+  if (error) return $('formError').textContent = error;
+
+  const data = load().slice(); // 重新读取，避免覆盖其他标签页的改动
+  const order = { id: editingId || nextId(data), customer, product, amount: Math.round(amount * 100) / 100, status: f.status.value, time: f.time.value };
+  if (editingId) {
+    const i = data.findIndex(o => o.id === editingId);
+    if (i < 0 || JSON.stringify(data[i]) !== editingSnapshot)
+      return $('formError').textContent = '这条订单刚在其他窗口被改过或删除，请取消后重新打开';
+    data[i] = order;
+  } else {
+    data.push(order);
+    filter = ''; keyword = ''; $('search').value = ''; page = 1; // 确保新订单看得到
+  }
+  save(data);
+  $('formDialog').close();
+  render();
+  toast(editingId ? '已保存修改' : `已新增订单 ${order.id}`);
+});
+
+$('rows').addEventListener('click', e => {
+  const { edit, del } = e.target.dataset;
+  if (edit) openForm(edit);
+  if (del) {
+    const o = orders.find(x => x.id === del);
+    deletingId = del;
+    $('deleteText').textContent = `确定删除订单 ${o.id}（${o.customer}，${o.product}）吗？`;
+    $('deleteDialog').showModal();
+  }
+});
+
+$('confirmDeleteBtn').onclick = () => {
+  const data = load();
+  const target = data.find(o => o.id === deletingId);
+  save(data.filter(o => o.id !== deletingId));
+  $('deleteDialog').close();
+  render();
+  if (target) { deleted = target; toast(`已删除订单 ${target.id}`, true); }
+};
+
+$('undoBtn').onclick = () => {
+  if (!deleted) return;
+  const data = load().slice();
+  if (data.some(o => o.id === deleted.id)) deleted.id = nextId(data);
+  data.push(deleted);
+  deleted = null;
+  save(data);
+  render();
+  toast('已恢复订单');
+};
+
+const setFilter = s => { filter = s; page = 1; render(); };
+$('menu').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) setFilter(b.dataset.status);
+});
+$('statusFilter').innerHTML = '<option value="">全部状态</option>' + STATUSES.map(s => `<option>${s}</option>`).join('');
+$('form').elements.status.innerHTML = STATUSES.map(s => `<option>${s}</option>`).join('');
+$('statusFilter').onchange = e => setFilter(e.target.value);
+$('search').oninput = e => { keyword = e.target.value; page = 1; render(); };
+$('clearBtn').onclick = () => { keyword = ''; $('search').value = ''; setFilter(''); };
+$('prevBtn').onclick = () => { page--; render(); };
+$('nextBtn').onclick = () => { page++; render(); };
+$('addBtn').onclick = () => openForm();
+$('cancelBtn').onclick = () => $('formDialog').close();
+$('keepBtn').onclick = () => $('deleteDialog').close();
+window.addEventListener('storage', () => { orders = load(); render(); });
+
+render();
+</script>
+</body>
+</html>

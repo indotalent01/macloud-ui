@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首页 · 云账本后台</title>
+<style>
+/* 样式取自 macloud-ui kit.css（MIT，MaCloud），只保留本页用到的部分 */
+:root {
+  --bg: #F1F1F3; --panel: #FFF; --ink: #141416; --ink-2: #48484D; --ink-3: #65656B;
+  --line: #E2E2E6; --line-2: #EFEFF2; --field: #D6D6DB; --fill: #EBEBEE; --hover: #F6F6F8;
+  --mark: #2563EB; --warn: #A84A08;
+  --r: 8px; --r-l: 12px; --r-xl: 16px;
+  --rest: 0 1px 2px rgba(0,0,0,.04), 0 4px 12px -6px rgba(0,0,0,.07);
+  --lift: 0 0 0 1px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.07);
+  --pop: 0 0 0 1px rgba(0,0,0,.07), 0 10px 28px -8px rgba(0,0,0,.2);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+*, ::before, ::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 13px/20px system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+h1, h2, p, dl, dd, ul { margin: 0; padding: 0; } ul { list-style: none; } h1, h2, b, th { font-weight: 500; }
+button { font: inherit; color: inherit; } a { color: inherit; text-decoration: none; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+.mu-i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.mu-app { display: grid; grid-template-columns: 224px minmax(0, 1fr); height: 100vh; }
+.mu-side { position: relative; display: flex; flex-direction: column; min-height: 0; padding: 14px 10px 12px 12px; }
+.mu-side::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 9px; pointer-events: none;
+  background: repeating-linear-gradient(#BDBDC3 0 1px, transparent 1px 40px) right / 9px 100% no-repeat, repeating-linear-gradient(#D8D8DC 0 1px, transparent 1px 8px) right / 5px 100% no-repeat;
+  -webkit-mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(transparent, #000 56px, #000 calc(100% - 56px), transparent); }
+.mu-brand { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 8px; margin-bottom: 12px; font-size: 14px; font-weight: 500; }
+.mu-nav { position: relative; flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 1px; margin-right: -10px; padding-right: 20px; }
+.mu-nav a { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; min-height: 32px; padding: 0 10px; border-radius: var(--r); color: var(--ink-2); }
+.mu-nav a:hover { color: var(--ink); background: rgba(0,0,0,.04); } .mu-nav a[aria-current] { color: var(--ink); font-weight: 500; }
+.mu-thumb { position: absolute; z-index: 0; border-radius: var(--r); background: var(--panel); box-shadow: var(--lift); pointer-events: none; transition: transform .18s var(--ease); left: 0; top: 0; }
+.mu-thumb::after { content: ""; position: absolute; right: -20px; top: calc(50% - 1px); width: 18px; height: 2px; border-radius: 1px; background: var(--mark); }
+.mu-who { display: flex; align-items: center; gap: 9px; padding: 10px 8px 0; color: var(--ink-2); }
+.mu-face { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #FFF; font-size: 12px; }
+.mu-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; overflow: hidden auto; padding: 16px 24px 20px 20px; }
+.mu-head { display: flex; align-items: center; gap: 12px; min-height: 32px; } .mu-head h1 { font-size: 18px; line-height: 26px; }
+.end { margin-left: auto; }
+.mu-sub { font-size: 12px; line-height: 16px; color: var(--ink-3); }
+
+.mu-btn { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); cursor: pointer; white-space: nowrap; transition: background .12s, border-color .12s, transform .14s var(--ease); }
+.mu-btn:hover { background: var(--hover); border-color: var(--field); } .mu-btn:active { transform: scale(.97); }
+.mu-btn.main { background: var(--ink); border-color: var(--ink); color: #FFF; } .mu-btn.main:hover { background: #000; }
+.mu-btn.sm { height: 28px; padding: 0 9px; }
+
+.mu-panel { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--panel); box-shadow: var(--rest); }
+.mu-cap { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 14px 0 16px; } .mu-cap h2 { font-size: 14px; }
+.mu-stat { padding: 12px 16px 14px; } .mu-stat span { color: var(--ink-3); } .mu-stat b { display: block; font-size: 24px; line-height: 32px; letter-spacing: -.02em; } .mu-stat b.xl { font-size: 40px; line-height: 48px; letter-spacing: -.03em; }
+.mu-stat em { display: block; font-style: normal; font-size: 12px; line-height: 16px; color: var(--ink-3); }
+.mu-list > li { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 6px 14px 6px 16px; } .mu-list > li + li { border-top: 1px solid var(--line-2); }
+.mu-two { flex: 1; min-width: 0; } .mu-two > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu-two small { font-size: 12px; line-height: 16px; color: var(--ink-3); } .mu-two small.late { color: var(--warn); }
+
+.mu-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.mu-table th { height: 30px; padding: 0 10px; border-bottom: 1px solid var(--line); text-align: left; font-size: 12px; font-weight: 400; color: var(--ink-3); }
+.mu-table td { height: 36px; padding: 0 10px; border-bottom: 1px solid var(--line-2); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mu-table tr:last-child td { border-bottom: 0; }
+.mu-table :is(th, td):first-child { padding-left: 16px; } .mu-table :is(th, td):last-child { padding-right: 16px; }
+.mu-table .n { text-align: right; } .mu-table td.key { color: var(--ink); font-weight: 500; } .mu-table td.money { color: var(--ink); }
+.mu-table tbody tr:hover td { background: var(--hover); }
+
+.mu-dlg { width: min(420px, calc(100vw - 48px)); max-height: 85vh; padding: 0; border: 0; border-radius: var(--r-xl); background: var(--panel); color: var(--ink); box-shadow: 0 24px 64px -12px rgba(0,0,0,.28); }
+.mu-dlg::backdrop { background: rgba(10,10,14,.42); }
+.mu-dlg[open] { animation: mu-up .22s var(--ease); }
+.mu-dlg header { padding: 18px 20px 8px; } .mu-dlg header h2 { font-size: 15px; }
+.mu-dlg dl { display: grid; grid-template-columns: 64px 1fr; gap: 8px 12px; padding: 6px 20px 20px; } .mu-dlg dt { color: var(--ink-3); }
+.mu-dlg footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--line-2); }
+
+.mu-toast { position: fixed; z-index: 50; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 8px 0 14px; border-radius: var(--r-l); background: var(--ink); color: #FFF; box-shadow: var(--pop); white-space: nowrap; }
+.mu-toast button { height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: rgba(255,255,255,.14); color: #FFF; cursor: pointer; }
+.mu-empty { flex: 1; display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 220px; color: var(--ink-2); }
+
+.mu-line { position: relative; flex: 1; min-height: 130px; margin-top: 4px; } .mu-line svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .mu-line text { font-size: 12px; fill: var(--ink-3); } .mu-line .grid { stroke: var(--line-2); } .mu-line .l { fill: none; stroke: var(--ink); stroke-width: 1.75; stroke-linejoin: round; } .mu-line .a { fill: rgba(20,20,22,.045); } .mu-line .now { fill: var(--mark); stroke: var(--panel); stroke-width: 3; paint-order: stroke; } .mu-line .hair { stroke: var(--ink); stroke-opacity: .25; } .mu-line .at { fill: var(--panel); stroke: var(--ink); stroke-width: 2; }
+.mu-tip { position: absolute; left: 0; top: 0; padding: 6px 10px; border-radius: var(--r); background: var(--panel); box-shadow: var(--pop); font-size: 12px; line-height: 18px; color: var(--ink-3); white-space: nowrap; pointer-events: none; } .mu-tip b { display: block; font-size: 14px; color: var(--ink); }
+
+.board { flex: 1; min-height: 590px; display: grid; gap: 12px; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1.8fr) minmax(0, 1fr); }
+.hero { display: flex; flex-direction: column; padding: 14px 16px 10px; } .hero .mu-stat { padding: 0; }
+.chart-title { margin-top: 10px; color: var(--ink-3); font-size: 12px; }
+.todo { grid-row: span 2; display: flex; flex-direction: column; min-height: 0; overflow: hidden; } .todo ul { flex: 1; min-height: 0; overflow: hidden auto; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.last { grid-column: 1 / -1; padding-bottom: 2px; }
+
+@keyframes mu-up { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 1000px) {
+  .mu-app { grid-template-columns: 180px minmax(0, 1fr); }
+  .board { flex: none; grid-template: none; }
+  .board > * { grid-column: 1 / -1; grid-row: auto; }
+  .hero { height: 340px; }
+}
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="mu-app">
+  <aside class="mu-side">
+    <div class="mu-brand"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10v11H3zM5.5 6h5M5.5 9h3"/></svg>云账本</div>
+    <nav class="mu-nav" id="nav" aria-label="主菜单">
+      <i class="mu-thumb" id="thumb"></i>
+      <a href="#home"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="m2.5 7 5.5-4.5L13.5 7v6.5h-4v-4h-3v4h-4z"/></svg>首页</a>
+      <a href="#customers"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="2.8"/><path d="M2.8 13.5c.6-2.7 2.6-4 5.2-4s4.6 1.3 5.2 4"/></svg>客户</a>
+      <a href="#subs"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.5A5 5 0 0 0 3.6 5M3 9.500a5 5 0 0 0 9.4 1.5M3.5 2.5V5H6M12.5 13.500V11H10"/></svg>订阅</a>
+      <a href="#bills"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11v8h-11zM2.5 6.500h11"/></svg>账单</a>
+      <a href="#tickets"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3h11v8H7l-3 2.500V11H2.500z"/></svg>工单</a>
+      <a href="#settings"><svg class="mu-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5h6M11.500 5h2M2.500 11h2M7.500 11h6"/><circle cx="10" cy="5" r="1.500"/><circle cx="6" cy="11" r="1.500"/></svg>设置</a>
+    </nav>
+    <div class="mu-who"><span class="mu-face">陈</span>陈总</div>
+  </aside>
+
+  <main class="mu-main">
+    <div class="mu-head"><h1 id="title">首页</h1><span class="mu-sub end">数据截至 12月25日 24:00 · 演示数据</span></div>
+
+    <div class="board" id="home">
+      <section class="mu-panel hero">
+        <div class="mu-stat"><span>本月收入（12月1日–25日）</span><b class="xl" id="big"></b><em id="basis"></em></div>
+        <p class="chart-title">近 30 天每日收入</p>
+        <div class="mu-line" id="line" role="img"></div>
+      </section>
+
+      <section class="mu-panel todo">
+        <div class="mu-cap"><h2>需要处理</h2><span class="mu-sub end" id="left"></span></div>
+        <ul class="mu-list" id="todo"></ul>
+      </section>
+
+      <div class="pair">
+        <div class="mu-panel mu-stat"><span>付费客户数</span><b>1,286</b><em>本月新增 71，流失 29</em></div>
+        <div class="mu-panel mu-stat"><span>客户流失率（本月至今）</span><b>2.3%</b><em>月初 1,244 家中流失 29 家 · 11月全月 2.9%</em></div>
+      </div>
+
+      <section class="mu-panel last">
+        <div class="mu-cap"><h2>最近付款</h2></div>
+        <table class="mu-table">
+          <colgroup><col style="width:32%"><col style="width:22%"><col style="width:14%"><col style="width:14%"><col style="width:18%"></colgroup>
+          <thead><tr><th>客户</th><th>套餐</th><th>方式</th><th class="n">金额</th><th class="n">时间</th></tr></thead>
+          <tbody id="pay"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <section class="mu-panel mu-empty" id="other" hidden>
+      <p id="otherText"></p>
+      <a class="mu-btn" href="#home">回到首页</a>
+    </section>
+  </main>
+</div>
+
+<dialog class="mu-dlg" id="dlg" aria-labelledby="dlg-t">
+  <header><h2 id="dlg-t"></h2></header>
+  <dl id="dlg-body"></dl>
+  <footer>
+    <button type="button" class="mu-btn" id="cancel">关闭</button>
+    <button type="button" class="mu-btn main" id="ok">标记为已处理</button>
+  </footer>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const yuan = n => '¥' + Math.round(n).toLocaleString('zh-CN');
+
+/* ---------- 假数据 ---------- */
+// 每日收入：2026-11-01 起，到 12-25 止
+const daily = [
+  // 11月
+   7820, 14260, 15110, 13870, 14950, 16320,  8140,
+   7460, 15020, 14380, 16710, 15240, 15890,  8930,
+   8210, 15660, 16240, 14970, 17080, 16450,  9020,
+   8640, 16130, 17350, 15820, 16900, 18240,  9470,
+   8880, 16540,
+  // 12月
+  17920, 16680, 18110, 19350,  9860,
+   9240, 17480, 18620, 17150, 19040, 20310, 10420,
+   9730, 18260, 19580, 18870, 20640, 21120, 11060,
+  10310, 19420, 20150, 21480, 22370, 19870
+];
+const dec = daily.slice(30);
+const sum = a => a.reduce((s, v) => s + v, 0);
+const month = sum(dec), lastSame = sum(daily.slice(0, dec.length)), diff = month - lastSame;
+$('big').textContent = yuan(month);
+$('basis').textContent = `比 11 月同期（1–25日）${diff >= 0 ? '多' : '少'} ${yuan(Math.abs(diff))}（${diff >= 0 ? '+' : '−'}${(Math.abs(diff) / lastSame * 100).toFixed(1)}%）`;
+
+const days = daily.map((y, i) => {
+  const d = new Date(Date.UTC(2026, 10, 1 + i));
+  return { x: `${d.getUTCMonth() + 1}月${d.getUTCDate()}日`, y };
+}).slice(-30);
+
+const payments = [
+  ['南京知行软件有限公司', '企业版 · 年付', '对公转账', 7960, '12月25日 21:42'],
+  ['上海栖木设计', '团队版 · 年付', '支付宝', 5988, '12月25日 19:08'],
+  ['武汉东湖传媒', '团队版 · 月付', '支付宝', 599, '12月25日 17:55'],
+  ['广州南风餐饮管理', '专业版 · 月付', '微信', 299, '12月25日 14:20'],
+  ['王晓雯', '个人版 · 月付', '微信', 99, '12月25日 11:03']
+];
+$('pay').innerHTML = payments.map(p =>
+  `<tr><td class="key" title="${p[0]}">${p[0]}</td><td>${p[1]}</td><td>${p[2]}</td><td class="n money">${yuan(p[3])}</td><td class="n">${p[4]}</td></tr>`).join('');
+
+let todos = [
+  { name: '杭州云栖物流', note: '年费 ¥23,880 扣款失败，12月28日停服', late: true,
+    info: [['金额', '¥23,880（企业版年费）'], ['原因', '对公账户代扣失败，已重试 2 次'], ['联系人', '周敏 · 138****2041'], ['建议', '今天联系对方财务，改用转账']] },
+  { name: '成都青禾教育科技发展有限公司', note: '账单 ¥8,640 已逾期 12 天', late: true,
+    info: [['金额', '¥8,640'], ['应付日', '12月13日'], ['联系人', '李航 · 186****7730'], ['建议', '已发过 2 次邮件提醒，建议电话催收']] },
+  { name: '深圳蓝湾医疗', note: '申请退款 ¥2,388，等待审批',
+    info: [['金额', '¥2,388'], ['理由', '重复购买了两个团队版'], ['申请人', '何静'], ['提交于', '12月24日 16:12']] },
+  { name: '北京远见咨询', note: '1月3日续费到期，30 天没人登录',
+    info: [['年费', '¥11,800'], ['最后登录', '11月25日'], ['联系人', '赵磊 · 139****5186'], ['建议', '安排客户成功回访']] },
+  { name: '苏州明达精工', note: '工单超过 48 小时未回复', late: true,
+    info: [['问题', '导出的对账单金额与后台不一致'], ['提交于', '12月23日 10:05'], ['联系人', '孙倩'], ['负责人', '尚未分配']] }
+];
+
+/* ---------- 需要处理 ---------- */
+let current = -1;
+function renderTodos() {
+  $('left').textContent = todos.length ? `${todos.length} 件` : '';
+  $('todo').innerHTML = todos.map((t, i) =>
+    `<li><div class="mu-two" title="${t.name}：${t.note}"><span>${t.name}</span><small class="${t.late ? 'late' : ''}">${t.note}</small></div><button type="button" class="mu-btn sm" data-i="${i}" aria-label="查看：${t.name}">查看</button></li>`
+  ).join('') || '<li class="mu-sub">今天的事都处理完了</li>';
+}
+$('todo').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  current = +b.dataset.i;
+  const t = todos[current];
+  $('dlg-t').textContent = t.name;
+  $('dlg-body').innerHTML = t.info.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  $('dlg').showModal();
+};
+$('cancel').onclick = () => $('dlg').close();
+$('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
+$('ok').onclick = () => {
+  const i = current, [t] = todos.splice(i, 1);
+  $('dlg').close(); renderTodos();
+  toast(`已处理：${t.name}`, () => { todos.splice(Math.min(i, todos.length), 0, t); renderTodos(); });
+};
+
+let timer;
+function toast(text, undo) {
+  document.querySelector('.mu-toast')?.remove(); clearTimeout(timer);
+  const t = document.createElement('div'), s = document.createElement('span'), b = document.createElement('button');
+  t.className = 'mu-toast'; t.setAttribute('role', 'status'); s.textContent = text; b.textContent = '撤销';
+  b.onclick = () => { t.remove(); undo(); };
+  t.append(s, b); document.body.append(t);
+  timer = setTimeout(() => t.remove(), 7000);
+}
+renderTodos();
+
+/* ---------- 走势图 ---------- */
+function drawLine(box, data) {
+  const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+  const step = 10000, hi = Math.ceil(Math.max(...data.map(d => d.y)) / step) * step;
+  const L = 56, B = 24, T = 10, R = 12, n = data.length - 1;
+  const X = i => L + (W - L - R) * i / n, Y = v => T + (H - T - B) * (1 - v / hi);
+  let g = '';
+  for (let v = 0; v <= hi; v += step) g += `<line class="grid" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end">${v ? v / 10000 + '万' : 0}</text>`;
+  const every = Math.ceil(data.length / Math.max(2, Math.floor((W - L) / 90)));
+  data.forEach((d, i) => { if ((n - i) % every === 0) g += `<text x="${X(i)}" y="${H - 4}" text-anchor="${i === n ? 'end' : 'middle'}">${d.x}</text>`; });
+  const pts = data.map((d, i) => X(i).toFixed(1) + ',' + Y(d.y).toFixed(1)).join(' ');
+  box.innerHTML = `<svg>${g}<polygon class="a" points="${L},${Y(0)} ${pts} ${X(n)},${Y(0)}"/><polyline class="l" points="${pts}"/><circle class="now" r="4" cx="${X(n)}" cy="${Y(data[n].y)}"/><g class="hv" visibility="hidden"><line class="hair" y1="${T}" y2="${H - B}"/><circle class="at" r="4"/></g></svg><div class="mu-tip" hidden></div>`;
+  const hv = box.querySelector('.hv'), tip = box.querySelector('.mu-tip');
+  box.onpointermove = e => {
+    const i = Math.max(0, Math.min(n, Math.round((e.clientX - box.getBoundingClientRect().left - L) / (W - L - R) * n))), x = X(i), y = Y(data[i].y);
+    hv.setAttribute('visibility', 'visible');
+    hv.firstChild.setAttribute('x1', x); hv.firstChild.setAttribute('x2', x);
+    hv.lastChild.setAttribute('cx', x); hv.lastChild.setAttribute('cy', y);
+    tip.hidden = false; tip.innerHTML = `<b>${yuan(data[i].y)}</b>${data[i].x}`;
+    tip.style.transform = `translate(${x + 12 + tip.offsetWidth > W ? x - 12 - tip.offsetWidth : x + 12}px,${Math.max(0, y - 52)}px)`;
+  };
+  box.onpointerleave = () => { hv.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+}
+$('line').setAttribute('aria-label', `近 30 天每日收入，从 ${days[0].x} ${yuan(days[0].y)} 到 ${days.at(-1).x} ${yuan(days.at(-1).y)}`);
+new ResizeObserver(() => drawLine($('line'), days)).observe($('line'));
+
+/* ---------- 左侧菜单 ---------- */
+function route() {
+  const links = [...$('nav').querySelectorAll('a')];
+  const link = links.find(a => a.hash === location.hash) || links[0];
+  links.forEach(a => a === link ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  Object.assign($('thumb').style, { width: link.offsetWidth + 'px', height: link.offsetHeight + 'px', transform: `translate(${link.offsetLeft}px,${link.offsetTop}px)` });
+  const name = link.textContent.trim(), home = link === links[0];
+  $('title').textContent = name;
+  $('home').hidden = !home; $('other').hidden = home;
+  $('otherText').textContent = `「${name}」页面还没做，这一版只有首页`;
+}
+addEventListener('hashchange', route);
+addEventListener('resize', route);
+route();
+</script>
+</body>
+</html>
